@@ -1,7 +1,8 @@
 package com.climbingapp.boot.config.security;
 
 import com.climbingapp.jwt.utils.JwtAuthenticationEntryPoint;
-import com.climbingapp.jwt.utils.JwtFilter;
+import com.climbingapp.jwt.utils.JwtUserAuthenticationConverter;
+import com.climbingapp.jwt.utils.TokenManager;
 
 import jakarta.servlet.DispatcherType;
 
@@ -22,13 +23,19 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -36,9 +43,19 @@ import java.util.List;
 @EnableMethodSecurity
 public class WebSecurityConfig {
 
+    private static final String[] PUBLIC_AUTH_PATHS = {
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/refresh",
+        "/api/auth/logout",
+        "/api/auth/oauth/**"
+    };
+
     @Autowired private JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
-    @Autowired private JwtFilter jwtFilter;
+    @Autowired private TokenManager tokenManager;
+
+    @Autowired private JwtUserAuthenticationConverter jwtUserAuthenticationConverter;
 
     @Autowired private RateLimitFilter rateLimitFilter;
 
@@ -71,12 +88,7 @@ public class WebSecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(
                         request ->
-                                request.requestMatchers(
-                                                "/api/auth/login",
-                                                "/api/auth/register",
-                                                "/api/auth/refresh",
-                                                "/api/auth/logout",
-                                                "/api/auth/oauth/**")
+                                request.requestMatchers(PUBLIC_AUTH_PATHS)
                                         .permitAll()
                                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
@@ -87,11 +99,35 @@ public class WebSecurityConfig {
                                 exception.authenticationEntryPoint(jwtAuthenticationEntryPoint))
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .oauth2ResourceServer(
+                        oauth ->
+                                oauth.bearerTokenResolver(bearerTokenResolver())
+                                        .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                                        .jwt(
+                                                jwt ->
+                                                        jwt.decoder(tokenManager::decodeAccessToken)
+                                                                .jwtAuthenticationConverter(
+                                                                        jwtUserAuthenticationConverter)))
                 .addFilterBefore(rateLimitFilter, SecurityContextHolderFilter.class)
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                // Needs the authenticated user, so it must run after the bearer token filter
                 .addFilterAfter(
-                        resultSubmissionRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+                        resultSubmissionRateLimitFilter, BearerTokenAuthenticationFilter.class)
                 .build();
+    }
+
+    /**
+     * The frontend sends the access token on every call. On the public auth endpoints an expired
+     * token must be ignored, not answered with 401, or refresh and logout would break.
+     */
+    static BearerTokenResolver bearerTokenResolver() {
+        DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
+        RequestMatcher publicPaths =
+                new OrRequestMatcher(
+                        Arrays.stream(PUBLIC_AUTH_PATHS)
+                                .<RequestMatcher>map(
+                                        PathPatternRequestMatcher.withDefaults()::matcher)
+                                .toList());
+        return request -> publicPaths.matches(request) ? null : resolver.resolve(request);
     }
 
     @Bean
@@ -109,13 +145,6 @@ public class WebSecurityConfig {
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config)
             throws Exception {
         return config.getAuthenticationManager();
-    }
-
-    @Bean
-    public FilterRegistrationBean<JwtFilter> jwtFilterRegistration(JwtFilter filter) {
-        FilterRegistrationBean<JwtFilter> registration = new FilterRegistrationBean<>(filter);
-        registration.setEnabled(false);
-        return registration;
     }
 
     @Bean

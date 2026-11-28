@@ -17,9 +17,6 @@ import com.climbingapp.jwt.utils.JwtUserDetailsService;
 import com.climbingapp.jwt.utils.RefreshTokenService;
 import com.climbingapp.jwt.utils.TokenManager;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +27,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
@@ -89,7 +88,7 @@ public class AuthController implements AuthApi {
     public ResponseEntity<AuthResponse> authRefresh(RefreshRequest refreshRequest) {
         try {
             String refreshToken = refreshRequest.getRefreshToken();
-            Claims claims = tokenManager.getPayload(refreshToken);
+            Jwt claims = tokenManager.getPayload(refreshToken);
             String username = claims.getSubject();
             UserDetails userDetails = jwtUserDetailsService.loadUserByUsername(normalize(username));
             if (!userDetails.isEnabled()
@@ -98,7 +97,7 @@ public class AuthController implements AuthApi {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
             String jti = claims.getId();
-            String familyId = claims.get(TokenManager.FAMILY_CLAIM, String.class);
+            String familyId = claims.getClaimAsString(TokenManager.FAMILY_CLAIM);
             if (jti == null || !refreshTokenService.consume(jti)) {
                 if (familyId != null) {
                     refreshTokenService.revokeFamily(familyId);
@@ -120,7 +119,7 @@ public class AuthController implements AuthApi {
     @Override
     public ResponseEntity<Void> authLogout(RefreshRequest refreshRequest) {
         try {
-            Claims claims = tokenManager.getPayload(refreshRequest.getRefreshToken());
+            Jwt claims = tokenManager.getPayload(refreshRequest.getRefreshToken());
             String jti = claims.getId();
             if (jti != null) {
                 refreshTokenService.consume(jti);
