@@ -28,6 +28,7 @@ import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.domain.repository.WallImageRepository;
 import com.climbingapp.domain.usecase.BoulderUseCase;
 import com.climbingapp.domain.usecase.CompetitionUseCase;
+import com.climbingapp.domain.usecase.WallHoldUseCase;
 import com.climbingapp.infrastructure.entity.enums.CompetitionSection;
 import com.climbingapp.infrastructure.entity.enums.CompetitionType;
 
@@ -74,6 +75,8 @@ public class CompetitionUseCaseImpl implements CompetitionUseCase {
     @Autowired private GymRepository gymRepository;
 
     @Autowired private WallImageRepository wallImageRepository;
+
+    @Autowired private WallHoldUseCase wallHoldUseCase;
 
     @Autowired private UserRepository userRepository;
 
@@ -495,6 +498,7 @@ public class CompetitionUseCaseImpl implements CompetitionUseCase {
             throw new IllegalArgumentException(
                     "wallImageId does not reference a wall image of gym " + competition.getGymId());
         }
+        wallHoldUseCase.requireHoldsInWall(holds, boulder.getWallImageId());
         if (competition.getType() == CompetitionType.ALL_OR_NOTHING) {
             if (boulder.getPoints() == null || boulder.getPoints() < 0) {
                 throw new IllegalArgumentException(

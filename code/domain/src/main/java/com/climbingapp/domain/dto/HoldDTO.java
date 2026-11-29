@@ -24,6 +24,8 @@ public class HoldDTO {
 
     private Integer color;
 
+    private Integer wallHoldId;
+
     private Instant createdDate;
 
     private Instant updatedDate;

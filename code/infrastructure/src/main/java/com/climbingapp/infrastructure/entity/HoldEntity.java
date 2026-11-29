@@ -40,6 +40,9 @@ public class HoldEntity {
     @Column(name = "color")
     private Integer color;
 
+    @Column(name = "wall_hold_id")
+    private Integer wallHoldId;
+
     @Column(name = "created_date", nullable = false)
     private Instant createdDate;
 

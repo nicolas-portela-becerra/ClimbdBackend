@@ -30,4 +30,10 @@ public class WallImageDTO {
     private Integer uploadedBy;
 
     private Instant uploadedDate;
+
+    private Instant holdsUpdatedDate;
+
+    private Integer holdsLockedBy;
+
+    private Instant holdsLockExpires;
 }
