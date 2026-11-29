@@ -20,6 +20,8 @@ import com.climbingapp.api.dto.GymStaffDto;
 import com.climbingapp.api.dto.HoldDto;
 import com.climbingapp.api.dto.UserDto;
 import com.climbingapp.api.dto.UserGymRoleDto;
+import com.climbingapp.api.dto.WallHoldDto;
+import com.climbingapp.api.dto.WallHoldMap;
 import com.climbingapp.api.dto.WallImageDetail;
 import com.climbingapp.api.dto.WallImagePageResponse;
 import com.climbingapp.api.dto.WallImageSummary;
@@ -37,6 +39,8 @@ import com.climbingapp.domain.dto.GymStaffMemberDTO;
 import com.climbingapp.domain.dto.HoldDTO;
 import com.climbingapp.domain.dto.UserDTO;
 import com.climbingapp.domain.dto.UserGymRoleDTO;
+import com.climbingapp.domain.dto.WallHoldDTO;
+import com.climbingapp.domain.dto.WallHoldMapDTO;
 import com.climbingapp.domain.dto.WallImageDTO;
 
 import org.mapstruct.IterableMapping;
@@ -98,6 +102,14 @@ public interface ApiDtoMapper {
     List<HoldDTO> toDomainHoldDTOs(List<HoldDto> holds);
 
     HoldDto toApiHold(HoldDTO dto);
+
+    WallHoldDto toApiWallHold(WallHoldDTO dto);
+
+    WallHoldDTO toDomainWallHold(WallHoldDto dto);
+
+    List<WallHoldDTO> toDomainWallHolds(List<WallHoldDto> dtos);
+
+    WallHoldMap toApiWallHoldMap(WallHoldMapDTO dto);
 
     WallImagePageResponse toWallImagePage(Page<WallImageDTO> page);
 

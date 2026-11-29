@@ -51,7 +51,16 @@ public class WallImageEntity {
     @Column(name = "uploaded_date", nullable = false)
     private Instant uploadedDate;
 
-    /** Blob-free projection used by list queries. */
+    @Column(name = "holds_updated_date", insertable = false, updatable = false)
+    private Instant holdsUpdatedDate;
+
+    @Column(name = "holds_locked_by", insertable = false, updatable = false)
+    private Integer holdsLockedBy;
+
+    @Column(name = "holds_lock_expires", insertable = false, updatable = false)
+    private Instant holdsLockExpires;
+
+    /** Blob-free projection used by list and hold map queries. */
     public WallImageEntity(
             Integer id,
             Integer gymId,
@@ -60,7 +69,10 @@ public class WallImageEntity {
             Integer widthPx,
             Integer heightPx,
             Integer uploadedBy,
-            Instant uploadedDate) {
+            Instant uploadedDate,
+            Instant holdsUpdatedDate,
+            Integer holdsLockedBy,
+            Instant holdsLockExpires) {
         this.id = id;
         this.gymId = gymId;
         this.wallName = wallName;
@@ -69,5 +81,8 @@ public class WallImageEntity {
         this.heightPx = heightPx;
         this.uploadedBy = uploadedBy;
         this.uploadedDate = uploadedDate;
+        this.holdsUpdatedDate = holdsUpdatedDate;
+        this.holdsLockedBy = holdsLockedBy;
+        this.holdsLockExpires = holdsLockExpires;
     }
 }

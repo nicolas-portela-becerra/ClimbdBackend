@@ -11,6 +11,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
+
 @Repository
 public class WallImageRepositoryImpl implements WallImageRepository {
 
@@ -21,6 +23,26 @@ public class WallImageRepositoryImpl implements WallImageRepository {
     @Override
     public WallImageDTO findById(Integer id) {
         return jpaRepository.findById(id).map(mapper::toDto).orElse(null);
+    }
+
+    @Override
+    public WallImageDTO findSummaryById(Integer id) {
+        return jpaRepository.findSummaryById(id).map(mapper::toDto).orElse(null);
+    }
+
+    @Override
+    public void updateHoldsUpdatedDate(Integer id, Instant date) {
+        jpaRepository.updateHoldsUpdatedDate(id, date);
+    }
+
+    @Override
+    public boolean acquireHoldsLock(Integer id, Integer userId, Instant now, Instant expires) {
+        return jpaRepository.acquireHoldsLock(id, userId, now, expires) == 1;
+    }
+
+    @Override
+    public void releaseHoldsLock(Integer id, Integer userId) {
+        jpaRepository.releaseHoldsLock(id, userId);
     }
 
     @Override

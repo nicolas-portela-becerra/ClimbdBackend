@@ -5,9 +5,22 @@ import com.climbingapp.domain.dto.WallImageDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Instant;
+
 public interface WallImageRepository {
 
     WallImageDTO findById(Integer id);
+
+    /** Without the image and thumbnail blobs; null when missing. */
+    WallImageDTO findSummaryById(Integer id);
+
+    void updateHoldsUpdatedDate(Integer id, Instant date);
+
+    /** False when someone else holds a lock that expires after {@code now}. */
+    boolean acquireHoldsLock(Integer id, Integer userId, Instant now, Instant expires);
+
+    /** Releases the lock only if the user holds it. */
+    void releaseHoldsLock(Integer id, Integer userId);
 
     Page<WallImageDTO> findByGymId(Integer gymId, Pageable pageable);
 
