@@ -28,9 +28,6 @@ import com.climbingapp.jwt.utils.JwtUserDetailsService;
 import com.climbingapp.jwt.utils.RefreshTokenService;
 import com.climbingapp.jwt.utils.TokenManager;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +40,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 
 import java.time.Instant;
 
@@ -158,10 +157,7 @@ class AuthControllerTest {
 
     @Test
     void refreshRotatesTheRefreshToken() {
-        Claims claims = mock(Claims.class);
-        when(claims.getSubject()).thenReturn("user@test.com");
-        when(claims.getId()).thenReturn("jti-1");
-        when(claims.get(TokenManager.FAMILY_CLAIM, String.class)).thenReturn("fam-1");
+        Jwt claims = refreshJwt();
         when(tokenManager.getPayload("old-token")).thenReturn(claims);
         when(jwtUserDetailsService.loadUserByUsername("user@test.com")).thenReturn(userDetails);
         when(tokenManager.validateRefreshToken(claims, userDetails)).thenReturn(true);
@@ -183,10 +179,7 @@ class AuthControllerTest {
 
     @Test
     void refreshWithAlreadyConsumedTokenRevokesWholeFamily() {
-        Claims claims = mock(Claims.class);
-        when(claims.getSubject()).thenReturn("user@test.com");
-        when(claims.getId()).thenReturn("jti-1");
-        when(claims.get(TokenManager.FAMILY_CLAIM, String.class)).thenReturn("fam-1");
+        Jwt claims = refreshJwt();
         when(tokenManager.getPayload("replayed-token")).thenReturn(claims);
         when(jwtUserDetailsService.loadUserByUsername("user@test.com")).thenReturn(userDetails);
         when(tokenManager.validateRefreshToken(claims, userDetails)).thenReturn(true);
@@ -208,5 +201,14 @@ class AuthControllerTest {
                 controller.authRefresh(new RefreshRequest().refreshToken("bad-token"));
 
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+    }
+
+    private static Jwt refreshJwt() {
+        return Jwt.withTokenValue("token")
+                .header("alg", "HS256")
+                .subject("user@test.com")
+                .jti("jti-1")
+                .claim(TokenManager.FAMILY_CLAIM, "fam-1")
+                .build();
     }
 }

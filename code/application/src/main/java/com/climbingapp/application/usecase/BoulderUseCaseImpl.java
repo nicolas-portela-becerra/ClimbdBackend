@@ -10,6 +10,7 @@ import com.climbingapp.domain.repository.BoulderRepository;
 import com.climbingapp.domain.repository.HoldRepository;
 import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.domain.usecase.BoulderUseCase;
+import com.climbingapp.domain.usecase.WallHoldUseCase;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,6 +38,8 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
 
     @Autowired private HoldRepository holdRepository;
 
+    @Autowired private WallHoldUseCase wallHoldUseCase;
+
     @Autowired private UserRepository userRepository;
 
     @Autowired private BoulderMapper boulderMapper;
@@ -47,6 +50,7 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
     @Transactional
     public BoulderDTO createBoulder(BoulderDTO boulderDTO, List<HoldDTO> holds) {
         try {
+            wallHoldUseCase.requireHoldsInWall(holds, boulderDTO.getWallImageId());
             Instant now = Instant.now(clock);
             boulderDTO.setCreatedDate(now);
             BoulderDTO savedBoulder = boulderRepository.save(boulderDTO);
@@ -138,21 +142,14 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
     public BoulderDTO updateBoulder(BoulderDTO boulderDTO, List<HoldDTO> holds) {
         try {
             BoulderDTO currentBoulder = boulderRepository.findById(boulderDTO.getId());
-            BoulderDTO updatedBoulder = null;
-            List<HoldDTO> currentHolds =
-                    holdRepository.findByBoulderIdOrderBySequenceOrder(boulderDTO.getId());
+            BoulderDTO updatedBoulder = currentBoulder;
+            wallHoldUseCase.requireHoldsInWall(holds, currentBoulder.getWallImageId());
 
             if (!ObjectUtils.nullSafeEquals(currentBoulder, boulderDTO)) {
                 updatedBoulder = updateBoulderDto(boulderDTO, currentBoulder);
                 log.debug("Boulder {} updated", currentBoulder.getId());
-            } else if (!ObjectUtils.isEmpty(currentHolds) && holds.size() != currentHolds.size()) {
-                updateHoldsDto(currentBoulder.getId(), holds);
-                updatedBoulder = currentBoulder;
-                log.debug("Holds updated for boulder: {}", currentBoulder.getId());
-            } else {
-                updatedBoulder = new BoulderDTO();
-                log.info("Nothing to update in the boulder: {}", boulderDTO);
             }
+            updateHoldsDto(currentBoulder.getId(), holds);
             return updatedBoulder;
         } catch (Exception e) {
             log.error("Error updating boulder: {}", e.getMessage());

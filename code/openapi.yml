@@ -16,6 +16,8 @@ tags:
     description: Gym management
   - name: Wall Images
     description: Wall image upload and retrieval
+  - name: Wall Holds
+    description: Hold map of a wall (outlines of every hold)
   - name: Boulders
     description: Boulder creation and viewing
   - name: Competitions
@@ -623,6 +625,139 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+  /api/wall-images/{wallImageId}/holds:
+    get:
+      operationId: getWallHoldMap
+      tags: [Wall Holds]
+      summary: Get the hold map of a wall
+      parameters:
+        - name: wallImageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The hold map
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WallHoldMap'
+        '404':
+          description: Wall image not found
+      security:
+        - bearerAuth: []
+    put:
+      operationId: saveWallHoldMap
+      tags: [Wall Holds]
+      summary: Save the whole hold map of a wall. The caller must hold the wall's editing lock
+      parameters:
+        - name: wallImageId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: gymId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: release
+          in: query
+          required: false
+          description: Also release the editing lock, in the same transaction as the save
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveWallHoldMapRequest'
+      responses:
+        '200':
+          description: The saved hold map
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WallHoldMap'
+        '400':
+          description: Invalid outline, or a hold id that does not belong to this wall
+        '403':
+          description: Forbidden
+        '404':
+          description: Wall image not found
+        '409':
+          description: Someone else holds the editing lock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+  /api/wall-images/{wallImageId}/holds/lock:
+    post:
+      operationId: lockWallHoldMap
+      tags: [Wall Holds]
+      summary: Take or renew the editing lock of a wall's hold map
+      description: >-
+        Only one staff member can edit a hold map at a time. The lock lasts a short while and the editor
+        renews it while open; once it expires anyone can take it. Nobody can take a live lock.
+      parameters:
+        - name: wallImageId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: gymId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The caller holds the lock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WallHoldLock'
+        '403':
+          description: Forbidden
+        '404':
+          description: Wall image not found
+        '409':
+          description: Someone else holds the lock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+    delete:
+      operationId: unlockWallHoldMap
+      tags: [Wall Holds]
+      summary: Release the editing lock, if the caller holds it
+      parameters:
+        - name: wallImageId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: gymId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Released (or the caller did not hold it)
+        '403':
+          description: Forbidden
+        '404':
+          description: Wall image not found
       security:
         - bearerAuth: []
   /api/wall-images/{wallImageId}/data:
@@ -1533,6 +1668,87 @@ components:
           description: RFC 3339 date-time. Requests must include an offset or Z (e.g. 2026-11-20T19:00:00+01:00); responses are always UTC (Z).
         thumbnailUrl:
           type: string
+    WallHoldDto:
+      type: object
+      required: [polygon, source]
+      properties:
+        id:
+          type: integer
+          description: Absent on new holds
+        polygon:
+          type: array
+          minItems: 3
+          maxItems: 64
+          description: Outline as [x, y] ratios (0..1) of the photo width and height
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
+              format: double
+              minimum: 0
+              maximum: 1
+        source:
+          type: string
+          enum: [MANUAL, DETECTED]
+        confidence:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          maximum: 1
+
+    WallHoldMap:
+      type: object
+      required: [wallImageId, status, holds]
+      properties:
+        wallImageId:
+          type: integer
+        status:
+          type: string
+          enum: [NONE, READY, STALE]
+        version:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the map was last saved
+        lockedBy:
+          $ref: '#/components/schemas/WallHoldLockOwner'
+        holds:
+          type: array
+          items:
+            $ref: '#/components/schemas/WallHoldDto'
+
+    WallHoldLockOwner:
+      type: object
+      nullable: true
+      description: Who is editing the map right now; null when nobody is
+      required: [userId, name]
+      properties:
+        userId:
+          type: integer
+        name:
+          type: string
+
+    WallHoldLock:
+      type: object
+      required: [expiresAt]
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+
+    SaveWallHoldMapRequest:
+      type: object
+      required: [holds]
+      properties:
+        holds:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/WallHoldDto'
+
     WallImageDetail:
       allOf:
         - $ref: '#/components/schemas/WallImageSummary'
@@ -1696,6 +1912,10 @@ components:
           maximum: 1
         color:
           type: integer
+        wallHoldId:
+          type: integer
+          nullable: true
+          description: Mapped hold of the wall this hold follows. Must belong to the boulder's wall
     HoldDto:
       type: object
       properties:
@@ -1721,6 +1941,10 @@ components:
         color:
           type: integer
           nullable: true
+        wallHoldId:
+          type: integer
+          nullable: true
+          description: Mapped hold of the wall this hold follows. Must belong to the boulder's wall
     PageResponse:
       type: object
       properties:
