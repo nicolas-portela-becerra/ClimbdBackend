@@ -54,7 +54,7 @@ class BoulderUseCaseImplTest {
 
         useCase.updateBoulder(request, List.of(injected1, injected2));
 
-        verify(holdRepository).deleteByBoulderId(1);
+        verify(holdRepository).hardDeleteByBoulderId(1);
         verify(holdRepository).saveAll(List.of(injected1, injected2));
         for (HoldDTO hold : List.of(injected1, injected2)) {
             assertEquals(1, hold.getBoulderId());
@@ -80,7 +80,7 @@ class BoulderUseCaseImplTest {
 
         useCase.updateBoulder(request, List.of(moved));
 
-        verify(holdRepository).deleteByBoulderId(1);
+        verify(holdRepository).hardDeleteByBoulderId(1);
         verify(holdRepository).saveAll(List.of(moved));
     }
 }

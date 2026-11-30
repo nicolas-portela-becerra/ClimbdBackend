@@ -14,4 +14,8 @@ public interface WallHoldRepository {
     long countByIdInAndWallImageId(Collection<Integer> ids, Integer wallImageId);
 
     void deleteAllById(List<Integer> ids);
+
+    void deleteByWallImageId(Integer wallImageId);
+
+    void deleteByGymId(Integer gymId);
 }

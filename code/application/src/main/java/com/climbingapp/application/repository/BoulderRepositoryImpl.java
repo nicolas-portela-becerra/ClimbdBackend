@@ -77,12 +77,17 @@ public class BoulderRepositoryImpl implements BoulderRepository {
     }
 
     @Override
-    public boolean existsByWallImageId(Integer wallImageId) {
-        return jpaRepository.existsByWallImageId(wallImageId);
+    public int retireCompetitionBoulders(Collection<Integer> competitionIds, Instant now) {
+        return jpaRepository.retireCompetitionBoulders(competitionIds, now);
     }
 
     @Override
-    public int retireCompetitionBoulders(Collection<Integer> competitionIds, Instant now) {
-        return jpaRepository.retireCompetitionBoulders(competitionIds, now);
+    public void deleteByWallImageId(Integer wallImageId) {
+        jpaRepository.deleteByWallImageId(wallImageId);
+    }
+
+    @Override
+    public void deleteByGymId(Integer gymId) {
+        jpaRepository.deleteByGymId(gymId);
     }
 }

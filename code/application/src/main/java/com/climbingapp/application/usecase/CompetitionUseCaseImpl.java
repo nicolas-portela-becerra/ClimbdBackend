@@ -309,7 +309,7 @@ public class CompetitionUseCaseImpl implements CompetitionUseCase {
         current.setUpdatedDate(now);
         BoulderDTO saved = boulderRepository.save(current);
 
-        holdRepository.deleteByBoulderId(saved.getId());
+        holdRepository.hardDeleteByBoulderId(saved.getId());
         List<HoldDTO> savedHolds = saveHolds(saved.getId(), holds, now);
 
         log.info("Boulder {} of competition {} updated", saved.getId(), competitionId);

@@ -4,6 +4,7 @@ import com.climbingapp.domain.dto.GymStaffDTO;
 import com.climbingapp.infrastructure.entity.GymStaffEntity;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import java.util.List;
 
@@ -12,6 +13,7 @@ public interface GymStaffMapper {
 
     GymStaffDTO toDto(GymStaffEntity entity);
 
+    @Mapping(target = "deleted", ignore = true)
     GymStaffEntity toEntity(GymStaffDTO dto);
 
     List<GymStaffDTO> toDtoList(List<GymStaffEntity> entities);

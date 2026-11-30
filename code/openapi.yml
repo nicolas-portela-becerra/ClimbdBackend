@@ -619,12 +619,6 @@ paths:
           description: Forbidden
         '404':
           description: Wall image not found
-        '409':
-          description: The wall image still has boulders
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearerAuth: []
   /api/wall-images/{wallImageId}/holds:

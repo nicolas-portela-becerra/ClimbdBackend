@@ -6,6 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 @Entity
 @Table(
         name = "competition_result",
@@ -13,6 +16,8 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@SQLDelete(sql = "UPDATE {h-schema}competition_result SET is_deleted = true WHERE id = ?")
+@SQLRestriction("is_deleted = false")
 public class CompetitionResultEntity {
 
     @Id
@@ -36,4 +41,7 @@ public class CompetitionResultEntity {
 
     @Column(name = "points", nullable = false)
     private Integer points;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted;
 }
