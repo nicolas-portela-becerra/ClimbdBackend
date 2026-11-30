@@ -93,4 +93,9 @@ public class CompetitionResultRepositoryImpl implements CompetitionResultReposit
                                         row.getFlashTops()))
                 .toList();
     }
+
+    @Override
+    public void deleteByWallImageId(Integer wallImageId) {
+        jpaRepository.deleteByWallImageId(wallImageId);
+    }
 }

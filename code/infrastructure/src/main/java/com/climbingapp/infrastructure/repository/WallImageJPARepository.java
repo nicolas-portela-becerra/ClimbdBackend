@@ -57,4 +57,8 @@ public interface WallImageJPARepository extends JpaRepository<WallImageEntity, I
             WHERE w.id = :id AND w.holdsLockedBy = :userId
             """)
     void releaseHoldsLock(@Param("id") Integer id, @Param("userId") Integer userId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update WallImageEntity w set w.isDeleted = true where w.gymId = :gymId")
+    void deleteByGymId(@Param("gymId") Integer gymId);
 }

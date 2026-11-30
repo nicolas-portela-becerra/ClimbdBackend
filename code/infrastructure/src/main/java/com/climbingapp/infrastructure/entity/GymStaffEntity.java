@@ -8,15 +8,18 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import java.time.Instant;
 
 @Entity
-@Table(
-        name = "gym_staff",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "gym_id"}))
+@Table(name = "gym_staff")
 @Getter
 @Setter
 @NoArgsConstructor
+@SQLDelete(sql = "UPDATE {h-schema}gym_staff SET is_deleted = true WHERE id = ?")
+@SQLRestriction("is_deleted = false")
 public class GymStaffEntity {
 
     @Id
@@ -38,4 +41,7 @@ public class GymStaffEntity {
 
     @Column(name = "assigned_at", nullable = false)
     private Instant assignedAt;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted;
 }

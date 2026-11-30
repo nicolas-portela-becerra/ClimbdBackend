@@ -7,6 +7,7 @@ import com.climbingapp.domain.dto.WallHoldMapDTO;
 import com.climbingapp.domain.dto.WallImageDTO;
 import com.climbingapp.domain.exception.ConflictException;
 import com.climbingapp.domain.exception.NotFoundException;
+import com.climbingapp.domain.repository.HoldRepository;
 import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.domain.repository.WallHoldRepository;
 import com.climbingapp.domain.repository.WallImageRepository;
@@ -36,6 +37,8 @@ public class WallHoldUseCaseImpl implements WallHoldUseCase {
     static final int MAX_POINTS = 64;
 
     @Autowired private WallHoldRepository wallHoldRepository;
+
+    @Autowired private HoldRepository holdRepository;
 
     @Autowired private WallImageRepository wallImageRepository;
 
@@ -117,8 +120,12 @@ public class WallHoldUseCaseImpl implements WallHoldUseCase {
                                     return current;
                                 })
                         .toList();
-        wallHoldRepository.deleteAllById(
-                existing.keySet().stream().filter(id -> !kept.contains(id)).toList());
+        List<Integer> removed =
+                existing.keySet().stream().filter(id -> !kept.contains(id)).toList();
+        if (!removed.isEmpty()) {
+            holdRepository.clearWallHoldIds(removed);
+            wallHoldRepository.deleteAllById(removed);
+        }
         List<WallHoldDTO> saved = wallHoldRepository.saveAll(toSave);
 
         wallImageRepository.updateHoldsUpdatedDate(wallImageId, now);

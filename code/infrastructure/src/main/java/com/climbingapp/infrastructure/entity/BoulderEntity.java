@@ -11,6 +11,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import java.time.Instant;
 
 @Entity
@@ -18,6 +21,8 @@ import java.time.Instant;
 @Getter
 @Setter
 @NoArgsConstructor
+@SQLDelete(sql = "UPDATE {h-schema}boulder SET is_deleted = true WHERE id = ?")
+@SQLRestriction("is_deleted = false")
 public class BoulderEntity {
 
     @Id
@@ -53,4 +58,7 @@ public class BoulderEntity {
 
     @Column(name = "updated_date")
     private Instant updatedDate;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted;
 }

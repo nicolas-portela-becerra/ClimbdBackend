@@ -15,6 +15,7 @@ public interface BoulderMapper {
 
     BoulderDTO toDto(BoulderEntity entity);
 
+    @Mapping(target = "deleted", ignore = true)
     BoulderEntity toEntity(BoulderDTO dto);
 
     List<BoulderDTO> toDtoList(List<BoulderEntity> entities);

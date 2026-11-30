@@ -60,4 +60,9 @@ public class WallImageRepositoryImpl implements WallImageRepository {
     public void deleteById(Integer id) {
         jpaRepository.deleteById(id);
     }
+
+    @Override
+    public void deleteByGymId(Integer gymId) {
+        jpaRepository.deleteByGymId(gymId);
+    }
 }

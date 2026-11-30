@@ -27,4 +27,6 @@ public interface WallImageRepository {
     WallImageDTO save(WallImageDTO wallImage);
 
     void deleteById(Integer id);
+
+    void deleteByGymId(Integer gymId);
 }

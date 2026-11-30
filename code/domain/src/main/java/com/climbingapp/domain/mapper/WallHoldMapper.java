@@ -4,6 +4,7 @@ import com.climbingapp.domain.dto.WallHoldDTO;
 import com.climbingapp.infrastructure.entity.WallHoldEntity;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import java.util.List;
 
@@ -12,6 +13,7 @@ public interface WallHoldMapper {
 
     WallHoldDTO toDto(WallHoldEntity entity);
 
+    @Mapping(target = "deleted", ignore = true)
     WallHoldEntity toEntity(WallHoldDTO dto);
 
     List<WallHoldDTO> toDtoList(List<WallHoldEntity> entities);

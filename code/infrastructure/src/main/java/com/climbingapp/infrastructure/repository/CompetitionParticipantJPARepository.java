@@ -21,11 +21,11 @@ public interface CompetitionParticipantJPARepository
 
     boolean existsByCompetitionIdAndUserId(Integer competitionId, Integer userId);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     void deleteByCompetitionIdIn(@Param("competitionIds") Collection<Integer> competitionIds);
 
     /** Stores the snapshot only if it's newer. Returns 0 when it was older or equal. */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
             "update CompetitionParticipantEntity p set p.lastSnapshot = :snapshot"
                     + " where p.id = :id and p.lastSnapshot < :snapshot")

@@ -29,4 +29,7 @@ public interface CompetitionResultRepository {
     void deleteByCompetitionIds(Collection<Integer> competitionIds);
 
     List<CompetitionRankingRecord> getCompetitionRanking(Integer competitionId, Timestamp now);
+
+    /** Deletes every result on the wall's boulders. */
+    void deleteByWallImageId(Integer wallImageId);
 }
