@@ -38,4 +38,14 @@ public class HoldRepositoryImpl implements HoldRepository {
     public void deleteByBoulderId(Integer boulderId) {
         jpaRepository.deleteByBoulderId(boulderId);
     }
+
+    @Override
+    public void deleteByWallImageId(Integer wallImageId) {
+        jpaRepository.deleteByWallImageId(wallImageId);
+    }
+
+    @Override
+    public void deleteByGymId(Integer gymId) {
+        jpaRepository.deleteByGymId(gymId);
+    }
 }

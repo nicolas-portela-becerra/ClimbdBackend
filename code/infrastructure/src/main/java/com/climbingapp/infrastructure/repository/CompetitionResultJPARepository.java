@@ -89,4 +89,9 @@ public interface CompetitionResultJPARepository
     """)
     List<CompetitionRankingView> getFinalCompetitionResults(
             @Param("competitionId") Integer competitionId, @Param("now") Timestamp now);
+
+    @Modifying(clearAutomatically = true)
+    @Query(
+            "delete from CompetitionResultEntity r where r.boulderId in (select b.id from BoulderEntity b where b.wallImageId = :wallImageId)")
+    void deleteByWallImageId(@Param("wallImageId") Integer wallImageId);
 }

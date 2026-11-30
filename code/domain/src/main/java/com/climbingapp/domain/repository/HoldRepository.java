@@ -11,4 +11,8 @@ public interface HoldRepository {
     List<HoldDTO> saveAll(List<HoldDTO> holds);
 
     void deleteByBoulderId(Integer boulderId);
+
+    void deleteByWallImageId(Integer wallImageId);
+
+    void deleteByGymId(Integer gymId);
 }

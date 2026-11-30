@@ -41,4 +41,7 @@ public interface CompetitionJPARepository extends JpaRepository<CompetitionEntit
     @Modifying(clearAutomatically = true)
     @Query("delete from CompetitionEntity c where c.id in :ids")
     void deleteByIdIn(@Param("ids") Collection<Integer> ids);
+
+    @Query("select c.id from CompetitionEntity c where c.gymId = :gymId")
+    List<Integer> findIdsByGymId(@Param("gymId") Integer gymId);
 }

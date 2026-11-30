@@ -7,9 +7,16 @@ import com.climbingapp.domain.dto.UserDTO;
 import com.climbingapp.domain.dto.UserGymRoleDTO;
 import com.climbingapp.domain.exception.ForbiddenException;
 import com.climbingapp.domain.exception.NotFoundException;
+import com.climbingapp.domain.repository.BoulderRepository;
+import com.climbingapp.domain.repository.CompetitionParticipantRepository;
+import com.climbingapp.domain.repository.CompetitionRepository;
+import com.climbingapp.domain.repository.CompetitionResultRepository;
 import com.climbingapp.domain.repository.GymRepository;
 import com.climbingapp.domain.repository.GymStaffRepository;
+import com.climbingapp.domain.repository.HoldRepository;
 import com.climbingapp.domain.repository.UserRepository;
+import com.climbingapp.domain.repository.WallImageRepository;
+import com.climbingapp.domain.usecase.BoulderUseCase;
 import com.climbingapp.domain.usecase.GymUseCase;
 import com.climbingapp.domain.usecase.ImageProcessorUseCase;
 import com.climbingapp.infrastructure.entity.enums.GymRole;
@@ -17,9 +24,11 @@ import com.climbingapp.infrastructure.entity.enums.GymRole;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -37,6 +46,18 @@ public class GymUseCaseImpl implements GymUseCase {
     @Autowired private UserRepository userRepository;
 
     @Autowired private GymStaffRepository gymStaffRepository;
+
+    @Autowired private WallImageRepository wallImageRepository;
+
+    @Autowired private BoulderRepository boulderRepository;
+
+    @Autowired private HoldRepository holdRepository;
+
+    @Autowired private CompetitionRepository competitionRepository;
+
+    @Autowired private CompetitionParticipantRepository participantRepository;
+
+    @Autowired private CompetitionResultRepository competitionResultRepository;
 
     @Autowired private ImageProcessorUseCase imageProcessorUseCase;
 
@@ -109,8 +130,22 @@ public class GymUseCaseImpl implements GymUseCase {
     }
 
     @Override
+    @Transactional
+    @CacheEvict(cacheNames = BoulderUseCase.COMPETITION_BOULDERS_CACHE, allEntries = true)
     public void deleteGymById(int id) {
         try {
+            List<Integer> competitionIds = competitionRepository.findIdsByGymId(id);
+            holdRepository.deleteByGymId(id);
+            if (!competitionIds.isEmpty()) {
+                competitionResultRepository.deleteByCompetitionIds(competitionIds);
+                participantRepository.deleteByCompetitionIds(competitionIds);
+            }
+            boulderRepository.deleteByGymId(id);
+            if (!competitionIds.isEmpty()) {
+                competitionRepository.deleteByIds(competitionIds);
+            }
+            wallImageRepository.deleteByGymId(id);
+            gymStaffRepository.deleteByGymId(id);
             gymRepository.deleteById(id);
         } catch (Exception e) {
             log.error("Error deleting gym by id: {}", e.getMessage());

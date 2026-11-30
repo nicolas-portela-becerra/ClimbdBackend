@@ -19,4 +19,6 @@ public interface GymStaffRepository {
     GymStaffDTO save(GymStaffDTO gymStaff);
 
     void deleteById(Integer id);
+
+    void deleteByGymId(Integer gymId);
 }

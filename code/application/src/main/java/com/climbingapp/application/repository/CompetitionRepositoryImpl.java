@@ -63,4 +63,9 @@ public class CompetitionRepositoryImpl implements CompetitionRepository {
     public void deleteByIds(Collection<Integer> ids) {
         jpaRepository.deleteByIdIn(ids);
     }
+
+    @Override
+    public List<Integer> findIdsByGymId(Integer gymId) {
+        return jpaRepository.findIdsByGymId(gymId);
+    }
 }

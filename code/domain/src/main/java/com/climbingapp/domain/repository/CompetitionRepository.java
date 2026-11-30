@@ -28,4 +28,6 @@ public interface CompetitionRepository {
     List<Integer> findClosedIds(Instant now);
 
     void deleteByIds(Collection<Integer> ids);
+
+    List<Integer> findIdsByGymId(Integer gymId);
 }

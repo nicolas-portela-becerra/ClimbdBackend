@@ -30,8 +30,6 @@ public interface BoulderJPARepository extends JpaRepository<BoulderEntity, Integ
 
     boolean existsByIdAndCreatorId(Integer id, Integer creatorId);
 
-    boolean existsByWallImageId(Integer wallImageId);
-
     @Modifying(clearAutomatically = true)
     @Query(
             value =
@@ -50,4 +48,12 @@ public interface BoulderJPARepository extends JpaRepository<BoulderEntity, Integ
             nativeQuery = true)
     int retireCompetitionBoulders(
             @Param("competitionIds") Collection<Integer> competitionIds, @Param("now") Instant now);
+
+    @Modifying(clearAutomatically = true)
+    @Query("delete from BoulderEntity b where b.wallImageId = :wallImageId")
+    void deleteByWallImageId(@Param("wallImageId") Integer wallImageId);
+
+    @Modifying(clearAutomatically = true)
+    @Query("delete from BoulderEntity b where b.gymId = :gymId")
+    void deleteByGymId(@Param("gymId") Integer gymId);
 }

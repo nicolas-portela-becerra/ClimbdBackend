@@ -55,4 +55,9 @@ public class GymStaffRepositoryImpl implements GymStaffRepository {
     public void deleteById(Integer id) {
         jpaRepository.deleteById(id);
     }
+
+    @Override
+    public void deleteByGymId(Integer gymId) {
+        jpaRepository.deleteByGymId(gymId);
+    }
 }

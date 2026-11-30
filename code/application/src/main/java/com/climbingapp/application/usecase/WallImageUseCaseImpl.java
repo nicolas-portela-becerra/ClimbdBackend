@@ -1,16 +1,19 @@
 package com.climbingapp.application.usecase;
 
 import com.climbingapp.domain.dto.WallImageDTO;
-import com.climbingapp.domain.exception.ConflictException;
 import com.climbingapp.domain.exception.NotFoundException;
 import com.climbingapp.domain.repository.BoulderRepository;
+import com.climbingapp.domain.repository.CompetitionResultRepository;
+import com.climbingapp.domain.repository.HoldRepository;
 import com.climbingapp.domain.repository.WallImageRepository;
+import com.climbingapp.domain.usecase.BoulderUseCase;
 import com.climbingapp.domain.usecase.ImageProcessorUseCase;
 import com.climbingapp.domain.usecase.WallImageUseCase;
 
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,6 +29,10 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
     @Autowired private WallImageRepository wallImageRepository;
 
     @Autowired private BoulderRepository boulderRepository;
+
+    @Autowired private HoldRepository holdRepository;
+
+    @Autowired private CompetitionResultRepository competitionResultRepository;
 
     @Autowired private ImageProcessorUseCase imageProcessorUseCase;
 
@@ -70,11 +77,11 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = BoulderUseCase.COMPETITION_BOULDERS_CACHE, allEntries = true)
     public void deleteWallImage(Integer id) {
-        if (boulderRepository.existsByWallImageId(id)) {
-            throw new ConflictException(
-                    "The wall image has boulders. Delete its boulders before deleting the wall.");
-        }
+        competitionResultRepository.deleteByWallImageId(id);
+        holdRepository.deleteByWallImageId(id);
+        boulderRepository.deleteByWallImageId(id);
         wallImageRepository.deleteById(id);
         log.info("Wall image with id {} deleted successfully", id);
     }
