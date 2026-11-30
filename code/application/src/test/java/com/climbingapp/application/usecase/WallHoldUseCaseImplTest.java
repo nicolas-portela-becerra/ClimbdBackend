@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,12 +16,14 @@ import com.climbingapp.domain.dto.WallHoldMapDTO;
 import com.climbingapp.domain.dto.WallImageDTO;
 import com.climbingapp.domain.exception.ConflictException;
 import com.climbingapp.domain.exception.NotFoundException;
+import com.climbingapp.domain.repository.HoldRepository;
 import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.domain.repository.WallHoldRepository;
 import com.climbingapp.domain.repository.WallImageRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.mockito.invocation.InvocationOnMock;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -37,6 +40,7 @@ class WallHoldUseCaseImplTest {
             List.of(List.of(0.1, 0.1), List.of(0.5, 0.1), List.of(0.3, 0.5));
 
     WallHoldRepository holds = mock(WallHoldRepository.class);
+    HoldRepository boulderHolds = mock(HoldRepository.class);
     WallImageRepository walls = mock(WallImageRepository.class);
     UserRepository users = mock(UserRepository.class);
     WallHoldUseCaseImpl useCase = new WallHoldUseCaseImpl();
@@ -57,6 +61,7 @@ class WallHoldUseCaseImplTest {
         when(users.findById(7)).thenReturn(user);
         ReflectionTestUtils.setField(useCase, "userRepository", users);
         ReflectionTestUtils.setField(useCase, "wallHoldRepository", holds);
+        ReflectionTestUtils.setField(useCase, "holdRepository", boulderHolds);
         ReflectionTestUtils.setField(useCase, "wallImageRepository", walls);
         ReflectionTestUtils.setField(useCase, "clock", Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -81,13 +86,26 @@ class WallHoldUseCaseImplTest {
         WallHoldMapDTO map =
                 useCase.saveMap(1, 3, List.of(hold(10, TRIANGLE), hold(null, TRIANGLE)), 7, false);
 
-        verify(holds).deleteAllById(List.of(11));
+        // Boulder holds on the removed hold fall back to their circle, as ON DELETE SET NULL did.
+        InOrder order = inOrder(boulderHolds, holds);
+        order.verify(boulderHolds).clearWallHoldIds(List.of(11));
+        order.verify(holds).deleteAllById(List.of(11));
         verify(walls).updateHoldsUpdatedDate(1, NOW);
         assertEquals("READY", map.status());
         assertEquals(NOW, map.version());
         assertEquals(
                 java.util.Arrays.asList(10, null),
                 map.holds().stream().map(WallHoldDTO::getId).toList());
+    }
+
+    @Test
+    void saveWithoutRemovedHoldsDeletesNothing() {
+        when(holds.findByWallImageId(1)).thenReturn(List.of(hold(10, TRIANGLE)));
+
+        useCase.saveMap(1, 3, List.of(hold(10, TRIANGLE)), 7, false);
+
+        verify(boulderHolds, never()).clearWallHoldIds(any());
+        verify(holds, never()).deleteAllById(any());
     }
 
     @Test

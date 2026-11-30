@@ -37,4 +37,14 @@ public class WallHoldRepositoryImpl implements WallHoldRepository {
     public void deleteAllById(List<Integer> ids) {
         jpaRepository.deleteAllById(ids);
     }
+
+    @Override
+    public void deleteByWallImageId(Integer wallImageId) {
+        jpaRepository.deleteByWallImageId(wallImageId);
+    }
+
+    @Override
+    public void deleteByGymId(Integer gymId) {
+        jpaRepository.deleteByGymId(gymId);
+    }
 }

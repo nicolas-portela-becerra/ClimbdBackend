@@ -18,7 +18,7 @@ public interface GymStaffJPARepository extends JpaRepository<GymStaffEntity, Int
 
     List<GymStaffEntity> findByUserId(Integer userId);
 
-    @Modifying(clearAutomatically = true)
-    @Query("delete from GymStaffEntity s where s.gymId = :gymId")
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update GymStaffEntity s set s.isDeleted = true where s.gymId = :gymId")
     void deleteByGymId(@Param("gymId") Integer gymId);
 }

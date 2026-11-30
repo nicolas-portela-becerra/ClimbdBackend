@@ -11,6 +11,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -19,6 +22,8 @@ import java.time.Instant;
 @Getter
 @Setter
 @NoArgsConstructor
+@SQLDelete(sql = "UPDATE {h-schema}\"hold\" SET is_deleted = true WHERE id = ?")
+@SQLRestriction("is_deleted = false")
 public class HoldEntity {
 
     @Id
@@ -48,4 +53,7 @@ public class HoldEntity {
 
     @Column(name = "updated_date")
     private Instant updatedDate;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted;
 }

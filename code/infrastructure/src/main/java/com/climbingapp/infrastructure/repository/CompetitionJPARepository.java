@@ -33,13 +33,14 @@ public interface CompetitionJPARepository extends JpaRepository<CompetitionEntit
             value =
                     """
         SELECT c.id FROM {h-schema}competition c
-        WHERE c.date_to + make_interval(mins => c.grace_minutes) < :now
+        WHERE c.is_deleted = false
+            AND c.date_to + make_interval(mins => c.grace_minutes) < :now
     """,
             nativeQuery = true)
     List<Integer> findClosedIds(@Param("now") Instant now);
 
-    @Modifying(clearAutomatically = true)
-    @Query("delete from CompetitionEntity c where c.id in :ids")
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update CompetitionEntity c set c.isDeleted = true where c.id in :ids")
     void deleteByIdIn(@Param("ids") Collection<Integer> ids);
 
     @Query("select c.id from CompetitionEntity c where c.gymId = :gymId")

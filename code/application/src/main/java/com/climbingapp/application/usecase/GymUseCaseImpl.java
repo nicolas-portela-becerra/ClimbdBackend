@@ -15,6 +15,7 @@ import com.climbingapp.domain.repository.GymRepository;
 import com.climbingapp.domain.repository.GymStaffRepository;
 import com.climbingapp.domain.repository.HoldRepository;
 import com.climbingapp.domain.repository.UserRepository;
+import com.climbingapp.domain.repository.WallHoldRepository;
 import com.climbingapp.domain.repository.WallImageRepository;
 import com.climbingapp.domain.usecase.BoulderUseCase;
 import com.climbingapp.domain.usecase.GymUseCase;
@@ -48,6 +49,8 @@ public class GymUseCaseImpl implements GymUseCase {
     @Autowired private GymStaffRepository gymStaffRepository;
 
     @Autowired private WallImageRepository wallImageRepository;
+
+    @Autowired private WallHoldRepository wallHoldRepository;
 
     @Autowired private BoulderRepository boulderRepository;
 
@@ -144,6 +147,7 @@ public class GymUseCaseImpl implements GymUseCase {
             if (!competitionIds.isEmpty()) {
                 competitionRepository.deleteByIds(competitionIds);
             }
+            wallHoldRepository.deleteByGymId(id);
             wallImageRepository.deleteByGymId(id);
             gymStaffRepository.deleteByGymId(id);
             gymRepository.deleteById(id);

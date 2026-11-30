@@ -24,7 +24,7 @@ public interface CompetitionResultJPARepository
     Optional<CompetitionResultEntity> findByParticipantIdAndBoulderId(
             Integer participantId, Integer boulderId);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     void deleteByCompetitionIdIn(@Param("competitionIds") Collection<Integer> competitionIds);
 
     /**
@@ -32,7 +32,7 @@ public interface CompetitionResultJPARepository
      * calculating the points with the competition's scoring rules. Boulders that don't belong to
      * the competition are skipped.
      */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
             value =
                     """
@@ -50,7 +50,8 @@ public interface CompetitionResultJPARepository
                                 CAST(:topped AS boolean[])) AS x(boulder_id, attempts, topped)
                     JOIN {h-schema}boulder b
                         ON b.id = x.boulder_id AND b.competition_id = :competitionId
-                    JOIN {h-schema}competition c ON c.id = b.competition_id
+                            AND b.is_deleted = false
+                    JOIN {h-schema}competition c ON c.id = b.competition_id AND c.is_deleted = false
                     ON CONFLICT (participant_id, boulder_id) DO UPDATE
                         SET attempts = EXCLUDED.attempts,
                             topped = EXCLUDED.topped,
@@ -77,12 +78,15 @@ public interface CompetitionResultJPARepository
         FROM {h-schema}competition c
         INNER JOIN {h-schema}competition_participant cp
             ON cp.competition_id = c.id
+            AND cp.is_deleted = false
         INNER JOIN {h-schema}competition_result cr
             ON cr.competition_id = c.id
             AND cr.participant_id = cp.id
+            AND cr.is_deleted = false
         INNER JOIN {h-schema}"user" u
             ON u.id = cp.user_id
         WHERE c.id = :competitionId
+            AND c.is_deleted = false
             AND c.date_to + make_interval(mins => c.grace_minutes) < :now
         GROUP BY u.id, u."name", cp.section, cp.gender
         ORDER BY total_points DESC, flash_tops DESC, total_attempts ASC
@@ -90,8 +94,8 @@ public interface CompetitionResultJPARepository
     List<CompetitionRankingView> getFinalCompetitionResults(
             @Param("competitionId") Integer competitionId, @Param("now") Timestamp now);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
-            "delete from CompetitionResultEntity r where r.boulderId in (select b.id from BoulderEntity b where b.wallImageId = :wallImageId)")
+            "update CompetitionResultEntity r set r.isDeleted = true where r.boulderId in (select b.id from BoulderEntity b where b.wallImageId = :wallImageId)")
     void deleteByWallImageId(@Param("wallImageId") Integer wallImageId);
 }

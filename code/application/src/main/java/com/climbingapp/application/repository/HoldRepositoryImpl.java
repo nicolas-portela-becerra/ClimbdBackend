@@ -12,6 +12,7 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -40,6 +41,11 @@ public class HoldRepositoryImpl implements HoldRepository {
     }
 
     @Override
+    public void hardDeleteByBoulderId(Integer boulderId) {
+        jpaRepository.hardDeleteByBoulderId(boulderId);
+    }
+
+    @Override
     public void deleteByWallImageId(Integer wallImageId) {
         jpaRepository.deleteByWallImageId(wallImageId);
     }
@@ -47,5 +53,10 @@ public class HoldRepositoryImpl implements HoldRepository {
     @Override
     public void deleteByGymId(Integer gymId) {
         jpaRepository.deleteByGymId(gymId);
+    }
+
+    @Override
+    public void clearWallHoldIds(Collection<Integer> wallHoldIds) {
+        jpaRepository.clearWallHoldIds(wallHoldIds);
     }
 }

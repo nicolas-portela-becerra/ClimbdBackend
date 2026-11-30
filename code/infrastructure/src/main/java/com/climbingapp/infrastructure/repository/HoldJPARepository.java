@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface HoldJPARepository extends JpaRepository<HoldEntity, Integer> {
@@ -15,13 +16,23 @@ public interface HoldJPARepository extends JpaRepository<HoldEntity, Integer> {
 
     void deleteByBoulderId(Integer boulderId);
 
-    @Modifying(clearAutomatically = true)
+    // Bulk JPQL delete bypasses @SQLDelete, so the rows are really removed.
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from HoldEntity h where h.boulderId = :boulderId")
+    void hardDeleteByBoulderId(@Param("boulderId") Integer boulderId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
-            "delete from HoldEntity h where h.boulderId in (select b.id from BoulderEntity b where b.wallImageId = :wallImageId)")
+            "update HoldEntity h set h.isDeleted = true where h.boulderId in (select b.id from BoulderEntity b where b.wallImageId = :wallImageId)")
     void deleteByWallImageId(@Param("wallImageId") Integer wallImageId);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
-            "delete from HoldEntity h where h.boulderId in (select b.id from BoulderEntity b where b.gymId = :gymId)")
+            "update HoldEntity h set h.isDeleted = true where h.boulderId in (select b.id from BoulderEntity b where b.gymId = :gymId)")
     void deleteByGymId(@Param("gymId") Integer gymId);
+
+    /** Unlinks boulder holds from removed wall holds, so they fall back to their circle. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update HoldEntity h set h.wallHoldId = null where h.wallHoldId in :wallHoldIds")
+    void clearWallHoldIds(@Param("wallHoldIds") Collection<Integer> wallHoldIds);
 }

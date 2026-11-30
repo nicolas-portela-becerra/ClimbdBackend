@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
@@ -22,6 +24,8 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
+@SQLDelete(sql = "UPDATE {h-schema}wall_hold SET is_deleted = true WHERE id = ?")
+@SQLRestriction("is_deleted = false")
 public class WallHoldEntity {
 
     @Id
@@ -49,4 +53,7 @@ public class WallHoldEntity {
 
     @Column(name = "updated_date")
     private Instant updatedDate;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted;
 }

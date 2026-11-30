@@ -5,6 +5,7 @@ import com.climbingapp.domain.exception.NotFoundException;
 import com.climbingapp.domain.repository.BoulderRepository;
 import com.climbingapp.domain.repository.CompetitionResultRepository;
 import com.climbingapp.domain.repository.HoldRepository;
+import com.climbingapp.domain.repository.WallHoldRepository;
 import com.climbingapp.domain.repository.WallImageRepository;
 import com.climbingapp.domain.usecase.BoulderUseCase;
 import com.climbingapp.domain.usecase.ImageProcessorUseCase;
@@ -31,6 +32,8 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
     @Autowired private BoulderRepository boulderRepository;
 
     @Autowired private HoldRepository holdRepository;
+
+    @Autowired private WallHoldRepository wallHoldRepository;
 
     @Autowired private CompetitionResultRepository competitionResultRepository;
 
@@ -82,6 +85,7 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
         competitionResultRepository.deleteByWallImageId(id);
         holdRepository.deleteByWallImageId(id);
         boulderRepository.deleteByWallImageId(id);
+        wallHoldRepository.deleteByWallImageId(id);
         wallImageRepository.deleteById(id);
         log.info("Wall image with id {} deleted successfully", id);
     }

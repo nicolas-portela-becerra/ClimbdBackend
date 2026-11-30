@@ -167,7 +167,7 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
                         hold.setCreatedDate(now);
                         hold.setUpdatedDate(now);
                     });
-            holdRepository.deleteByBoulderId(boulderId);
+            holdRepository.hardDeleteByBoulderId(boulderId);
             holdRepository.saveAll(holds);
         }
     }

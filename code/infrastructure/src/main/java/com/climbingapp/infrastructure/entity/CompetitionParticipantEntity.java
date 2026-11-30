@@ -10,6 +10,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
@@ -17,13 +19,12 @@ import java.time.Instant;
 @Entity
 @Table(
         name = "competition_participant",
-        uniqueConstraints = {
-            @UniqueConstraint(columnNames = {"competition_id", "user_id"}),
-            @UniqueConstraint(columnNames = {"id", "competition_id"})
-        })
+        uniqueConstraints = @UniqueConstraint(columnNames = {"id", "competition_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
+@SQLDelete(sql = "UPDATE {h-schema}competition_participant SET is_deleted = true WHERE id = ?")
+@SQLRestriction("is_deleted = false")
 public class CompetitionParticipantEntity {
 
     @Id
@@ -51,4 +52,7 @@ public class CompetitionParticipantEntity {
 
     @Column(name = "registered_at", nullable = false)
     private Instant registeredAt;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted;
 }
