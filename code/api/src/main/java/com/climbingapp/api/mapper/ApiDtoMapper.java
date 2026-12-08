@@ -18,6 +18,8 @@ import com.climbingapp.api.dto.GymDto;
 import com.climbingapp.api.dto.GymPageResponse;
 import com.climbingapp.api.dto.GymStaffDto;
 import com.climbingapp.api.dto.HoldDto;
+import com.climbingapp.api.dto.LogbookEntryDto;
+import com.climbingapp.api.dto.LogbookEntryPageResponse;
 import com.climbingapp.api.dto.UserDto;
 import com.climbingapp.api.dto.UserGymRoleDto;
 import com.climbingapp.api.dto.WallHoldDto;
@@ -37,6 +39,7 @@ import com.climbingapp.domain.dto.CompetitionUserStatusDTO;
 import com.climbingapp.domain.dto.GymDTO;
 import com.climbingapp.domain.dto.GymStaffMemberDTO;
 import com.climbingapp.domain.dto.HoldDTO;
+import com.climbingapp.domain.dto.LogbookEntryDTO;
 import com.climbingapp.domain.dto.UserDTO;
 import com.climbingapp.domain.dto.UserGymRoleDTO;
 import com.climbingapp.domain.dto.WallHoldDTO;
@@ -77,6 +80,12 @@ public interface ApiDtoMapper {
     BoulderDto toApiBoulder(BoulderDTO dto);
 
     BoulderPageResponse toBoulderPage(Page<BoulderDTO> page);
+
+    LogbookEntryDto toApiLogbookEntry(LogbookEntryDTO dto);
+
+    List<LogbookEntryDto> toApiLogbook(List<LogbookEntryDTO> dtos);
+
+    LogbookEntryPageResponse toLogbookEntryPage(Page<LogbookEntryDTO> page);
 
     BoulderWithUserPageResponse toBoulderWithUserPage(Page<BoulderResponseDTO> page);
 

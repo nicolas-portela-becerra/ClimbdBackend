@@ -125,8 +125,9 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(
                 new ErrorResponse()
                         .message(
-                                "Malformed request body. Date-times must be RFC 3339 with an"
-                                        + " offset, e.g. 2026-11-20T19:00:00+01:00.")
+                                "Malformed request body. Check the enum values and formats:"
+                                        + " date-times are RFC 3339 with an offset, e.g."
+                                        + " 2026-11-20T19:00:00+01:00.")
                         .status(HttpStatus.BAD_REQUEST.value()),
                 HttpStatus.BAD_REQUEST);
     }

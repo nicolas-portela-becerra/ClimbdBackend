@@ -31,6 +31,7 @@ import com.climbingapp.domain.usecase.CompetitionUseCase;
 import com.climbingapp.domain.usecase.WallHoldUseCase;
 import com.climbingapp.infrastructure.entity.enums.CompetitionSection;
 import com.climbingapp.infrastructure.entity.enums.CompetitionType;
+import com.climbingapp.infrastructure.entity.enums.FontGrade;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -487,6 +488,7 @@ public class CompetitionUseCaseImpl implements CompetitionUseCase {
         if (!StringUtils.hasText(boulder.getName()) || !StringUtils.hasText(boulder.getGrade())) {
             throw new IllegalArgumentException("Boulder name and grade are required.");
         }
+        boulder.setGrade(FontGrade.canonical(boulder.getGrade()));
         if (holds == null || holds.isEmpty()) {
             throw new IllegalArgumentException("A boulder needs at least one hold.");
         }

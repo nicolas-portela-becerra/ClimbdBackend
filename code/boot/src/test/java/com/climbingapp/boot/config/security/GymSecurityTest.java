@@ -6,9 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.climbingapp.domain.dto.AscentDTO;
 import com.climbingapp.domain.dto.BoulderDTO;
 import com.climbingapp.domain.dto.CompetitionDTO;
 import com.climbingapp.domain.dto.UserCredentials;
+import com.climbingapp.domain.repository.AscentRepository;
 import com.climbingapp.domain.repository.BoulderRepository;
 import com.climbingapp.domain.repository.CompetitionRepository;
 import com.climbingapp.domain.repository.GymStaffRepository;
@@ -27,6 +29,7 @@ class GymSecurityTest {
     private static final int OTHER_GYM = 20;
     private static final int COMPETITION = 50;
     private static final int USER_BOULDER = 100;
+    private static final int CLIMBER_ASCENT = 900;
 
     private final Authentication admin = auth(1, "ADMIN");
     private final Authentication owner = auth(2, "USER");
@@ -61,6 +64,14 @@ class GymSecurityTest {
         ReflectionTestUtils.setField(security, "gymStaffRepository", staff);
         ReflectionTestUtils.setField(security, "boulderRepository", boulders);
         ReflectionTestUtils.setField(security, "competitionRepository", competitions);
+
+        AscentDTO ascent = new AscentDTO();
+        ascent.setId(CLIMBER_ASCENT);
+        ascent.setUserId(5);
+        ascent.setBoulderId(USER_BOULDER);
+        AscentRepository ascents = mock(AscentRepository.class);
+        when(ascents.findById(CLIMBER_ASCENT)).thenReturn(ascent);
+        ReflectionTestUtils.setField(security, "ascentRepository", ascents);
     }
 
     @Test
@@ -100,6 +111,17 @@ class GymSecurityTest {
         assertFalse(security.canEditBoulder(USER_BOULDER, otherGymSetter));
         assertFalse(security.canEditBoulder(USER_BOULDER, anotherClimber));
         assertFalse(security.canEditBoulder(999, setter));
+    }
+
+    @Test
+    void onlyTheOwnerOrAnAdminDeletesAnAscent() {
+        assertTrue(security.canDeleteAscent(CLIMBER_ASCENT, climber));
+        assertTrue(security.canDeleteAscent(CLIMBER_ASCENT, admin));
+        assertFalse(security.canDeleteAscent(CLIMBER_ASCENT, anotherClimber));
+        // Staff moderation comes with community grading
+        assertFalse(security.canDeleteAscent(CLIMBER_ASCENT, setter));
+        // Nothing to protect: the use case answers 404
+        assertTrue(security.canDeleteAscent(999, anotherClimber));
     }
 
     private static Authentication auth(int id, String role) {
