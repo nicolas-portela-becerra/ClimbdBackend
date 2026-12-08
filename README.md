@@ -44,6 +44,16 @@ The project is being developed as a personal project and portfolio piece, with a
 * Update boulders
 * Delete boulders
 * Creator, gym staff and administrator authorization (staff can moderate user boulders)
+* Grades are on the Fontainebleau scale (`3` … `9A`); other labels are rejected
+* Once someone else has logged a boulder, its creator can't move its holds any more (staff and admins can)
+
+### Logbook
+
+* Log a top of any boulder, any number of times, with the moment it happened and the attempts
+* Edit and delete your own tops
+* Your whole logbook across every gym, plus your flashes (first ascent in one attempt)
+* Private: every user only ever sees their own ascents
+* Tops of boulders deleted later stay in the logbook, flagged and read-only
 
 ### API Protection
 
@@ -168,6 +178,18 @@ PUT    /api/boulders/{boulderId}
 DELETE /api/boulders/{boulderId}
 ```
 
+### Logbook
+
+```text
+POST   /api/boulders/{boulderId}/ascents
+
+PUT    /api/ascents/{ascentId}
+DELETE /api/ascents/{ascentId}
+
+GET    /api/users/me/ascents
+GET    /api/users/me/ascents/flashes
+```
+
 The complete API contract can be found in [`code/openapi.yml`](./code/openapi.yml).
 
 ## Roles & permissions
@@ -183,7 +205,10 @@ There are two kinds of role:
 | Edit gym settings (name, description, location, time zone, logo), add or remove setters | `ADMIN`, gym `OWNER` |
 | Upload, edit or delete walls; create or edit competitions, their boulders and the ranking | `ADMIN`, gym `OWNER`, gym `SETTER` |
 | Edit or delete a regular boulder | its creator, or `ADMIN`/`OWNER`/`SETTER` of its gym |
-| Create a regular boulder, view gyms, walls and boulders, take part in competitions | any user |
+| Move the holds of a boulder someone else has logged | `ADMIN`, gym `OWNER`, gym `SETTER` (not the creator) |
+| Edit an ascent | its owner |
+| Delete an ascent | its owner, `ADMIN` |
+| Create a regular boulder, view gyms, walls and boulders, take part in competitions, log tops and see their own logbook | any user |
 
 Gym roles are **not** stored in the JWT. They are checked against the database on every request, so a removed setter loses access straight away.
 

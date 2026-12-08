@@ -1,7 +1,9 @@
 package com.climbingapp.boot.config.security;
 
+import com.climbingapp.domain.dto.AscentDTO;
 import com.climbingapp.domain.dto.BoulderDTO;
 import com.climbingapp.domain.dto.CompetitionDTO;
+import com.climbingapp.domain.repository.AscentRepository;
 import com.climbingapp.domain.repository.BoulderRepository;
 import com.climbingapp.domain.repository.CompetitionRepository;
 import com.climbingapp.domain.repository.GymStaffRepository;
@@ -26,6 +28,8 @@ public class GymSecurity {
     @Autowired private BoulderRepository boulderRepository;
 
     @Autowired private CompetitionRepository competitionRepository;
+
+    @Autowired private AscentRepository ascentRepository;
 
     public boolean isAdmin(Authentication authentication) {
         return authentication != null
@@ -64,6 +68,22 @@ public class GymSecurity {
         Integer userId = userId(authentication);
         return (userId != null && Objects.equals(boulder.getCreatorId(), userId))
                 || isStaff(boulder.getGymId(), authentication);
+    }
+
+    /**
+     * The ascent's owner or an admin. A missing ascent passes, so the use case answers 404: there
+     * is nothing to protect.
+     */
+    public boolean canDeleteAscent(Integer ascentId, Authentication authentication) {
+        if (isAdmin(authentication)) {
+            return true;
+        }
+        AscentDTO ascent = ascentId != null ? ascentRepository.findById(ascentId) : null;
+        if (ascent == null) {
+            return true;
+        }
+        Integer userId = userId(authentication);
+        return userId != null && Objects.equals(ascent.getUserId(), userId);
     }
 
     private GymRole roleIn(Integer gymId, Authentication authentication) {
