@@ -29,7 +29,12 @@ public interface BoulderUseCase {
 
     Page<BoulderResponseDTO> getBouldersByWallImage(int wallImageId, Pageable pageable);
 
-    BoulderDTO updateBoulder(BoulderDTO boulderDTO, List<HoldDTO> holds);
+    /**
+     * Updates name, grade, description and holds. A regular user (not admin, not staff) can't
+     * change the holds once someone else has topped the boulder (409).
+     */
+    BoulderDTO updateBoulder(
+            BoulderDTO boulderDTO, List<HoldDTO> holds, int actorId, boolean actorIsAdmin);
 
     void deleteBoulder(int id);
 }

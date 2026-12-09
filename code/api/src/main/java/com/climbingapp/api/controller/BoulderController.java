@@ -115,7 +115,9 @@ public class BoulderController implements BouldersApi {
         BoulderDTO boulderDto = buildBoulder(boulderId, updateBoulderRequest);
         List<HoldDTO> holds =
                 new ArrayList<>(mapper.toDomainHoldDTOs(updateBoulderRequest.getHolds()));
-        BoulderDTO updatedBoulder = boulderUseCase.updateBoulder(boulderDto, holds);
+        AuthenticatedUser actor = AuthenticatedUser.current();
+        BoulderDTO updatedBoulder =
+                boulderUseCase.updateBoulder(boulderDto, holds, actor.getId(), actor.isAdmin());
 
         if (updatedBoulder == null) {
             return ResponseEntity.notFound().build();

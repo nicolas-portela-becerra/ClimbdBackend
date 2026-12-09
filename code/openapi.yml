@@ -22,6 +22,8 @@ tags:
     description: Boulder creation and viewing
   - name: Competitions
     description: Competitions, registrations and competition boulders
+  - name: Ascents
+    description: Personal logbook of tops. Every user only ever sees their own ascents
 
 paths:
   /api/auth/register:
@@ -949,7 +951,9 @@ paths:
         '404':
           description: Boulder not found
         '409':
-          description: Competition boulders must be managed through the competition endpoints
+          description: >-
+            Competition boulders must be managed through the competition endpoints, or a regular
+            user changed the holds of their boulder after someone else topped it
           content:
             application/json:
               schema:
@@ -979,6 +983,175 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+  /api/boulders/{boulderId}/ascents:
+    post:
+      operationId: logAscent
+      tags: [Ascents]
+      summary: Log a top of a boulder
+      description: >-
+        Any number of ascents of the same boulder can be logged, also on the same day. Competition
+        boulders can't be logged; deleted ones don't exist any more (404).
+      parameters:
+        - name: boulderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogAscentRequest'
+      responses:
+        '201':
+          description: Ascent logged. Add the returned row to the logbook list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogbookEntryDto'
+        '400':
+          description: climbedOn in the future or before the boulder was created, or attempts out of range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Boulder missing, deleted or part of a competition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+  /api/ascents/{ascentId}:
+    put:
+      operationId: updateAscent
+      tags: [Ascents]
+      summary: Edit my ascent (full replacement)
+      parameters:
+        - name: ascentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAscentRequest'
+      responses:
+        '200':
+          description: Ascent updated. Replace the row in the logbook list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogbookEntryDto'
+        '400':
+          description: climbedOn missing, in the future or before the boulder was created, or attempts out of range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Not your ascent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Ascent not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The boulder was deleted; its ascents can be removed but not edited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+    delete:
+      operationId: deleteAscent
+      tags: [Ascents]
+      summary: Delete an ascent (its owner or an admin)
+      parameters:
+        - name: ascentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Ascent deleted. Remove the row from the logbook list
+        '403':
+          description: Not your ascent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Ascent not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
+  /api/users/me/ascents:
+    get:
+      operationId: getMyLogbook
+      tags: [Ascents]
+      summary: My whole logbook, every gym, newest first
+      description: >-
+        Not paginated: load it once when the logbook screen opens and keep it in memory. The main
+        stats and the latest ascents are built from it. Ascents of deleted boulders are included
+        with boulderDeleted = true.
+      responses:
+        '200':
+          description: Every ascent of the current user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LogbookEntryDto'
+      security:
+        - bearerAuth: []
+  /api/users/me/ascents/flashes:
+    get:
+      operationId: getMyFlashes
+      tags: [Ascents]
+      summary: My flashes, newest first
+      description: >-
+        A flash is the first ascent of a boulder by this user, done in one attempt. Reload from
+        page 0 after logging, editing or deleting an ascent.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Paginated flashes of the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogbookEntryPageResponse'
       security:
         - bearerAuth: []
   /api/gyms/{gymId}/competitions:
@@ -1850,7 +2023,9 @@ components:
         grade:
           maxLength: 10
           type: string
-          description: Fontainebleau grade (e.g. 6A+, 7B)
+          description: >-
+            Fontainebleau grade, one of the FontGrade values (e.g. 6A+, 7B). Case and spaces are
+            normalised ('6a+ ' is stored as '6A+'); anything else is a 400
         description:
           maxLength: 2000
           type: string
@@ -1868,9 +2043,13 @@ components:
         name:
           maxLength: 255
           type: string
+          description: Omitted or null keeps the current name
         grade:
           maxLength: 10
           type: string
+          description: >-
+            A FontGrade value. Omitted or null keeps the current grade. Only validated when it
+            changes, so boulders with an older free-text grade stay editable
         description:
           maxLength: 2000
           type: string
@@ -2290,3 +2469,96 @@ components:
         flashTops:
           type: integer
           description: Boulders topped on the first attempt
+    FontGrade:
+      type: string
+      description: >-
+        Fontainebleau boulder grade. The order of the values is the order of the scale, easiest
+        first; use it as the axis of grade charts.
+      enum: ['3', '4', '4+', '5', '5+', '6A', '6A+', '6B', '6B+', '6C', '6C+', '7A', '7A+', '7B',
+             '7B+', '7C', '7C+', '8A', '8A+', '8B', '8B+', '8C', '8C+', '9A']
+      x-enum-varnames: [F3, F4, F4_PLUS, F5, F5_PLUS, F6A, F6A_PLUS, F6B, F6B_PLUS, F6C, F6C_PLUS,
+                        F7A, F7A_PLUS, F7B, F7B_PLUS, F7C, F7C_PLUS, F8A, F8A_PLUS, F8B, F8B_PLUS,
+                        F8C, F8C_PLUS, F9A]
+    LogAscentRequest:
+      type: object
+      properties:
+        climbedOn:
+          type: string
+          format: date-time
+          description: >-
+            When the boulder was topped. Omitted means now. Can't be in the future or before the
+            boulder was created. RFC 3339 with an offset or Z
+        attempts:
+          type: integer
+          minimum: 1
+          maximum: 999
+          nullable: true
+          description: Omitted or null means not counted (never a flash)
+    UpdateAscentRequest:
+      type: object
+      required:
+        - climbedOn
+      description: Full replacement of the ascent
+      properties:
+        climbedOn:
+          type: string
+          format: date-time
+          description: >-
+            When the boulder was topped. Can't be in the future or before the boulder was created.
+            RFC 3339 with an offset or Z
+        attempts:
+          type: integer
+          minimum: 1
+          maximum: 999
+          nullable: true
+          description: Null clears the count
+    LogbookEntryDto:
+      type: object
+      required:
+        - id
+        - boulderId
+        - climbedOn
+        - boulderName
+        - wallImageId
+        - boulderDeleted
+        - gymId
+        - gymName
+      properties:
+        id:
+          type: integer
+          description: Ascent id
+        boulderId:
+          type: integer
+        climbedOn:
+          type: string
+          format: date-time
+          description: RFC 3339 date-time, always UTC (Z) in responses
+        attempts:
+          type: integer
+          nullable: true
+          description: Null when not counted
+        boulderName:
+          type: string
+        grade:
+          $ref: '#/components/schemas/FontGrade'
+          description: The boulder's setter grade. Null when it isn't on the Font scale (show it as ungraded)
+        wallImageId:
+          type: integer
+        boulderDeleted:
+          type: boolean
+          description: >-
+            The boulder (or its wall or gym) was deleted. The row stays in the logbook but can't
+            open the boulder or be edited, only deleted
+        gymId:
+          type: integer
+        gymName:
+          type: string
+    LogbookEntryPageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PageResponse'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/LogbookEntryDto'

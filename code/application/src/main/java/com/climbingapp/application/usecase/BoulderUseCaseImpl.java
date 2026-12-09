@@ -5,12 +5,16 @@ import com.climbingapp.domain.dto.BoulderResponseDTO;
 import com.climbingapp.domain.dto.CompetitionBoulderDTO;
 import com.climbingapp.domain.dto.HoldDTO;
 import com.climbingapp.domain.dto.UserDTO;
+import com.climbingapp.domain.exception.ConflictException;
 import com.climbingapp.domain.mapper.BoulderMapper;
+import com.climbingapp.domain.repository.AscentRepository;
 import com.climbingapp.domain.repository.BoulderRepository;
+import com.climbingapp.domain.repository.GymStaffRepository;
 import com.climbingapp.domain.repository.HoldRepository;
 import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.domain.usecase.BoulderUseCase;
 import com.climbingapp.domain.usecase.WallHoldUseCase;
+import com.climbingapp.infrastructure.entity.enums.FontGrade;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -23,10 +27,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -42,6 +49,10 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
 
     @Autowired private UserRepository userRepository;
 
+    @Autowired private AscentRepository ascentRepository;
+
+    @Autowired private GymStaffRepository gymStaffRepository;
+
     @Autowired private BoulderMapper boulderMapper;
 
     @Autowired private Clock clock;
@@ -51,6 +62,7 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
     public BoulderDTO createBoulder(BoulderDTO boulderDTO, List<HoldDTO> holds) {
         try {
             wallHoldUseCase.requireHoldsInWall(holds, boulderDTO.getWallImageId());
+            boulderDTO.setGrade(FontGrade.canonical(boulderDTO.getGrade()));
             Instant now = Instant.now(clock);
             boulderDTO.setCreatedDate(now);
             BoulderDTO savedBoulder = boulderRepository.save(boulderDTO);
@@ -139,11 +151,13 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
 
     @Override
     @Transactional
-    public BoulderDTO updateBoulder(BoulderDTO boulderDTO, List<HoldDTO> holds) {
+    public BoulderDTO updateBoulder(
+            BoulderDTO boulderDTO, List<HoldDTO> holds, int actorId, boolean actorIsAdmin) {
         try {
             BoulderDTO currentBoulder = boulderRepository.findById(boulderDTO.getId());
             BoulderDTO updatedBoulder = currentBoulder;
             wallHoldUseCase.requireHoldsInWall(holds, currentBoulder.getWallImageId());
+            requireHoldsUnlocked(currentBoulder, holds, actorId, actorIsAdmin);
 
             if (!ObjectUtils.nullSafeEquals(currentBoulder, boulderDTO)) {
                 updatedBoulder = updateBoulderDto(boulderDTO, currentBoulder);
@@ -155,6 +169,59 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
             log.error("Error updating boulder: {}", e.getMessage());
             throw e;
         }
+    }
+
+    /**
+     * A regular user can't change the holds of their boulder once someone else has topped it: those
+     * logbook entries would describe a problem nobody climbed. Staff and admins are exempt. Only
+     * the creator, staff and admins reach here ({@code canEditBoulder}), so "not admin and not
+     * staff" is the creator as a regular user.
+     */
+    private void requireHoldsUnlocked(
+            BoulderDTO boulder, List<HoldDTO> holds, int actorId, boolean actorIsAdmin) {
+        if (holds == null
+                || holds.isEmpty()
+                || actorIsAdmin
+                || gymStaffRepository.findRole(boulder.getGymId(), actorId) != null
+                || sameHolds(
+                        holdRepository.findByBoulderIdOrderBySequenceOrder(boulder.getId()), holds)
+                || !ascentRepository.existsByBoulderIdAndUserIdNot(
+                        boulder.getId(), boulder.getCreatorId())) {
+            return;
+        }
+        throw new ConflictException(
+                "Boulder "
+                        + boulder.getId()
+                        + " has been topped by other climbers, its holds can't change."
+                        + " Create a new boulder instead.");
+    }
+
+    /**
+     * Clients send every hold on each edit, so compare positions instead of rejecting any edit.
+     * Requests carry floats and columns are NUMERIC(5,4), hence the scale. wallHoldId is ignored:
+     * linking a circle to the mapped hold under it doesn't change the problem.
+     */
+    static boolean sameHolds(List<HoldDTO> current, List<HoldDTO> requested) {
+        return holdCounts(current).equals(holdCounts(requested));
+    }
+
+    private static Map<String, Long> holdCounts(List<HoldDTO> holds) {
+        return holds.stream()
+                .collect(
+                        Collectors.groupingBy(
+                                hold ->
+                                        scaled(hold.getCoordX())
+                                                + "|"
+                                                + scaled(hold.getCoordY())
+                                                + "|"
+                                                + scaled(hold.getRadiusRatio())
+                                                + "|"
+                                                + hold.getColor(),
+                                Collectors.counting()));
+    }
+
+    private static String scaled(BigDecimal value) {
+        return value == null ? null : value.setScale(4, RoundingMode.HALF_UP).toPlainString();
     }
 
     private void updateHoldsDto(int boulderId, List<HoldDTO> holds) {
@@ -173,9 +240,15 @@ public class BoulderUseCaseImpl implements BoulderUseCase {
     }
 
     private BoulderDTO updateBoulderDto(BoulderDTO newBoulder, BoulderDTO currentBoulder) {
-        currentBoulder.setName(newBoulder.getName());
+        if (newBoulder.getName() != null) {
+            currentBoulder.setName(newBoulder.getName());
+        }
         currentBoulder.setDescription(newBoulder.getDescription());
-        currentBoulder.setGrade(newBoulder.getGrade());
+
+        if (newBoulder.getGrade() != null
+                && !Objects.equals(newBoulder.getGrade(), currentBoulder.getGrade())) {
+            currentBoulder.setGrade(FontGrade.canonical(newBoulder.getGrade()));
+        }
         currentBoulder.setUpdatedDate(Instant.now(clock));
         return boulderRepository.save(currentBoulder);
     }

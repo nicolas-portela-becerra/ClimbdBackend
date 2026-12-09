@@ -7,10 +7,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.climbingapp.domain.dto.BoulderDTO;
 import com.climbingapp.domain.dto.CompetitionAnnouncementDTO;
 import com.climbingapp.domain.dto.CompetitionDTO;
 import com.climbingapp.domain.dto.CompetitionStatus;
 import com.climbingapp.domain.dto.GymDTO;
+import com.climbingapp.domain.dto.HoldDTO;
 import com.climbingapp.domain.exception.ConflictException;
 import com.climbingapp.domain.exception.ForbiddenException;
 import com.climbingapp.domain.repository.CompetitionParticipantRepository;
@@ -216,5 +218,19 @@ class CompetitionUseCaseImplTest {
                 () ->
                         useCase.createCompetition(
                                 10, competition(NOW, NOW.plus(Duration.ofHours(2)), 5)));
+    }
+
+    @Test
+    void competitionBoulderGradeMustBeOnTheScale() {
+        when(competitionRepository.findById(1))
+                .thenReturn(
+                        competition(NOW.plus(Duration.ofDays(1)), NOW.plus(Duration.ofDays(2)), 5));
+        BoulderDTO boulder = new BoulderDTO();
+        boulder.setName("Comp 1");
+        boulder.setGrade("V5");
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> useCase.createCompetitionBoulder(1, boulder, List.of(new HoldDTO())));
     }
 }
