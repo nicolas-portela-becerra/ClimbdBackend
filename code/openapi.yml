@@ -760,13 +760,26 @@ paths:
     get:
       operationId: getWallImageData
       tags: [Wall Images]
-      summary: Download full wall image
+      summary: Download the wall image display copy (compressed, max 1920 px long side)
       parameters:
         - name: wallImageId
           in: path
           required: true
           schema:
             type: integer
+        - name: v
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+          description: Image version (the wall's uploadedDate as epoch seconds). When it matches the current version the response is cached as immutable; otherwise it is revalidated with the ETag
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+          description: ETag from a previous response. Returns 304 without the body when it still matches
       responses:
         '200':
           description: Wall image binary data
@@ -775,14 +788,8 @@ paths:
               schema:
                 type: string
                 format: binary
-            image/png:
-              schema:
-                type: string
-                format: binary
-            image/webp:
-              schema:
-                type: string
-                format: binary
+        '304':
+          description: Not modified (If-None-Match matched the current ETag)
         '404':
           description: Wall image not found
       security:
@@ -798,6 +805,19 @@ paths:
           required: true
           schema:
             type: integer
+        - name: v
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+          description: Image version (the wall's uploadedDate as epoch seconds). When it matches the current version the response is cached as immutable; otherwise it is revalidated with the ETag
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+          description: ETag from a previous response. Returns 304 without the body when it still matches
       responses:
         '200':
           description: Thumbnail binary data
@@ -806,8 +826,49 @@ paths:
               schema:
                 type: string
                 format: binary
+        '304':
+          description: Not modified (If-None-Match matched the current ETag)
         '404':
           description: Wall image not found
+      security:
+        - bearerAuth: []
+  /api/wall-images/{wallImageId}/original:
+    get:
+      operationId: getWallImageOriginal
+      tags: [Wall Images]
+      summary: Download the wall image at full resolution
+      description: Only walls uploaded with fullResolution have an original (see hasOriginal)
+      parameters:
+        - name: wallImageId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: v
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+          description: Image version (the wall's uploadedDate as epoch seconds). When it matches the current version the response is cached as immutable; otherwise it is revalidated with the ETag
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+          description: ETag from a previous response. Returns 304 without the body when it still matches
+      responses:
+        '200':
+          description: Full-resolution wall image (re-encoded JPEG, no EXIF)
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '304':
+          description: Not modified (If-None-Match matched the current ETag)
+        '404':
+          description: Wall image not found, or it has no full-resolution original
       security:
         - bearerAuth: []
   /api/gyms/{gymId}/boulders:
@@ -1835,6 +1896,9 @@ components:
           description: RFC 3339 date-time. Requests must include an offset or Z (e.g. 2026-11-20T19:00:00+01:00); responses are always UTC (Z).
         thumbnailUrl:
           type: string
+        hasOriginal:
+          type: boolean
+          description: Whether a full-resolution original is stored (served by /original)
     WallHoldDto:
       type: object
       required: [polygon, source]
@@ -1923,6 +1987,10 @@ components:
           properties:
             imageUrl:
               type: string
+            originalUrl:
+              type: string
+              nullable: true
+              description: Null when hasOriginal is false
 
     WallImageUpdateRequest:
       type: object
@@ -1936,7 +2004,11 @@ components:
         image:
           type: string
           format: binary
-          description: New wall photo (JPEG, PNG, or WebP). Omit to keep the current one
+          description: New wall photo (JPEG only, max 25 MB, max 50 MP). Omit to keep the current one
+        fullResolution:
+          type: boolean
+          default: false
+          description: Store the photo at full resolution. Only applies when a new image is sent
         wallName:
           type: string
           description: Name of the physical wall
@@ -1950,7 +2022,11 @@ components:
         image:
           type: string
           format: binary
-          description: Wall photo file (JPEG, PNG, or WebP)
+          description: Wall photo file (JPEG only, max 25 MB, max 50 MP)
+        fullResolution:
+          type: boolean
+          default: false
+          description: Store the photo at full resolution. Only applies when a new image is sent
         wallName:
           type: string
           description: Name of the physical wall (e.g. "Cave", "Slab Left")
