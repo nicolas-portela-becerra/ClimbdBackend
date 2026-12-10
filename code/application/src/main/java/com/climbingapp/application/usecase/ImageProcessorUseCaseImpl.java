@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.List;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -23,18 +24,20 @@ import javax.imageio.stream.ImageInputStream;
 @Service
 public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
 
-    static final int MAX_SIDE_PX = 16000;
+    private static final int MAX_SIDE_PX = 16000;
 
-    static final long MAX_PIXELS = 50_000_000L;
+    private static final long MAX_PIXELS = 52_000_000L;
 
-    static final int DISPLAY_MAX_PX = 1920;
+    private static final int DISPLAY_MAX_PX = 1920;
 
-    static final int THUMBNAIL_WIDTH_PX = 300;
+    private static final int THUMBNAIL_WIDTH_PX = 300;
+
+    private static final List<String> allowedTypes = List.of("jpeg", "jpg");
 
     @Override
     public ProcessedImage processWallImage(byte[] imageData, boolean fullResolution) {
-        if (!"jpeg".equalsIgnoreCase(checkDimensions(imageData))) {
-            throw new IllegalArgumentException("Only JPEG images are allowed");
+        if (!allowedTypes.contains(checkDimensions(imageData))) {
+            throw new IllegalArgumentException("Only JPEG and JPG images are allowed");
         }
 
         ImmutableImage source = decode(imageData);
@@ -119,7 +122,7 @@ public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
                                     + height
                                     + " exceed the limit of 50 megapixels");
                 }
-                return reader.getFormatName();
+                return reader.getFormatName().toLowerCase();
             } finally {
                 reader.dispose();
             }
