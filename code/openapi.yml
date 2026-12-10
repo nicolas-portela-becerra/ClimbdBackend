@@ -2004,7 +2004,7 @@ components:
         image:
           type: string
           format: binary
-          description: New wall photo (JPEG only, max 25 MB, max 50 MP). Omit to keep the current one
+          description: New wall photo (JPEG or PNG, max 25 MB, max 50 MP). Omit to keep the current one
         fullResolution:
           type: boolean
           default: false
@@ -2022,7 +2022,7 @@ components:
         image:
           type: string
           format: binary
-          description: Wall photo file (JPEG only, max 25 MB, max 50 MP)
+          description: Wall photo file (JPEG or PNG, max 25 MB, max 50 MP)
         fullResolution:
           type: boolean
           default: false

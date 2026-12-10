@@ -35,7 +35,7 @@ public class WallImageController implements WallImagesApi {
 
     private static final long MAX_IMAGE_BYTES = 25L * 1024 * 1024;
 
-    private static final Set<String> ALLOWED_TYPES = Set.of("image/jpeg");
+    private static final Set<String> ALLOWED_TYPES = Set.of("image/jpeg", "image/jpg", "image/png");
 
     @Autowired private WallImageUseCase wallImageUseCase;
 

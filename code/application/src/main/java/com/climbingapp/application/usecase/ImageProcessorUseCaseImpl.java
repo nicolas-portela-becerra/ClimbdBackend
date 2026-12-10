@@ -14,8 +14,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
-import java.util.List;
-
+import java.util.Set;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
@@ -32,12 +31,12 @@ public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
 
     private static final int THUMBNAIL_WIDTH_PX = 300;
 
-    private static final List<String> allowedTypes = List.of("jpeg", "jpg");
+    private static final Set<String> allowedTypes = Set.of("jpeg", "jpg", "png");
 
     @Override
     public ProcessedImage processWallImage(byte[] imageData, boolean fullResolution) {
         if (!allowedTypes.contains(checkDimensions(imageData))) {
-            throw new IllegalArgumentException("Only JPEG and JPG images are allowed");
+            throw new IllegalArgumentException("Only JPEG, JPG, PNG images are allowed");
         }
 
         ImmutableImage source = decode(imageData);
