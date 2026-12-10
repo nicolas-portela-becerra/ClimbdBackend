@@ -23,84 +23,81 @@ import javax.imageio.stream.ImageInputStream;
 @Service
 public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
 
-    static final int MAX_SIDE_PX = 8000;
+    static final int MAX_SIDE_PX = 16000;
 
-    static final long MAX_PIXELS = 40000000L;
+    static final long MAX_PIXELS = 50_000_000L;
+
+    static final int DISPLAY_MAX_PX = 1920;
+
+    static final int THUMBNAIL_WIDTH_PX = 300;
 
     @Override
-    public byte[] compress(byte[] imageData, int maxPx) {
-        if (maxPx <= 0) {
-            throw new IllegalArgumentException("maxPx must be positive");
-        }
-        // Read the image
-        ImmutableImage source = readBytes(imageData);
-
-        // Scale image to different dimensions
-        double scale = Math.min(1.0, (double) maxPx / Math.max(source.width, source.height));
-        ImmutableImage compressedSource = source.scale(scale, ScaleMethod.FastScale);
-
-        // Create writer to compress and write to bytes the image
-        ImageWriter writer = new JpegWriter(70, true);
-        byte[] processedImage = null;
-        try {
-            processedImage = compressedSource.bytes(writer);
-        } catch (IOException e) {
-            throw new RuntimeException("Error while compressing image", e);
+    public ProcessedImage processWallImage(byte[] imageData, boolean fullResolution) {
+        if (!"jpeg".equalsIgnoreCase(checkDimensions(imageData))) {
+            throw new IllegalArgumentException("Only JPEG images are allowed");
         }
 
-        // Return the image after processing
-        return processedImage;
+        ImmutableImage source = decode(imageData);
+        ImmutableImage display = decodeDisplay(source);
+        ImmutableImage thumbnail = decodeThumbnail(display);
+
+        return buildProcessedImage(source, display, thumbnail, fullResolution);
     }
 
-    @Override
-    public byte[] createThumbnail(byte[] imageData, int width) {
-        if (width <= 0) {
-            throw new IllegalArgumentException("width must be positive");
-        }
-        ImmutableImage source = readBytes(imageData);
-        double scale = Math.min(1.0, (double) width / source.width);
-        ImmutableImage compressedSource = source.scale(scale, ScaleMethod.Bicubic);
+    private ProcessedImage buildProcessedImage(ImmutableImage source, ImmutableImage display, ImmutableImage thumbnail, boolean fullResolution) {
+        return new ProcessedImage(
+                fullResolution ? write(source, new JpegWriter(100, true)) : null,
+                write(display, new JpegWriter(80, true)),
+                write(thumbnail, new JpegWriter(70, true)),
+                source.width,
+                source.height);
+    }
 
-        ImageWriter writer = new JpegWriter(70, true);
-        byte[] processedImage = null;
-        try {
-            processedImage = compressedSource.bytes(writer);
-        } catch (IOException e) {
-            throw new RuntimeException("Error while creating thumbnail", e);
-        }
-        return processedImage;
+    private static ImmutableImage decodeThumbnail(ImmutableImage display) {
+        return display.scale(
+                Math.min(1.0, (double) THUMBNAIL_WIDTH_PX / display.width),
+                ScaleMethod.Bicubic);
+    }
+
+    private static ImmutableImage decodeDisplay(ImmutableImage source) {
+        return source.scale(
+                Math.min(
+                        1.0,
+                        (double) DISPLAY_MAX_PX / Math.max(source.width, source.height)),
+                ScaleMethod.Bicubic);
     }
 
     @Override
     public byte[] resize(byte[] imageData, int width, int height) {
-        ImmutableImage source = readBytes(imageData);
-        ImmutableImage resized = source.bound(width, height);
-        ImageWriter writer =
-                resized.hasAlpha() ? PngWriter.MaxCompression : new JpegWriter(80, true);
-
-        byte[] processedImage = null;
-        try {
-            processedImage = resized.bytes(writer);
-        } catch (IOException e) {
-            throw new RuntimeException("Error while resizing image", e);
-        }
-        return processedImage;
+        checkDimensions(imageData);
+        ImmutableImage resized = decode(imageData).bound(width, height);
+        return write(
+                resized, resized.hasAlpha() ? PngWriter.MaxCompression : new JpegWriter(80, true));
     }
 
-    private ImmutableImage readBytes(byte[] imageData) {
-        checkDimensions(imageData);
+    private static ImmutableImage decode(byte[] imageData) {
         try {
             return ImmutableImage.loader().fromBytes(imageData);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new IllegalArgumentException("Unreadable image", e);
+        }
+    }
+
+    private static byte[] write(ImmutableImage image, ImageWriter writer) {
+        try {
+            return image.bytes(writer);
+        } catch (IOException e) {
+            throw new RuntimeException("Error while encoding image", e);
         }
     }
 
     /**
      * Reads only the image header so a small file declaring a huge raster (decompression bomb) is
      * rejected before the pixels are decoded into memory.
+     *
+     * @return the real format found in the bytes (e.g. "JPEG"), whatever the client claimed
      */
-    static void checkDimensions(byte[] imageData) {
+    static String checkDimensions(byte[] imageData) {
         try (ImageInputStream in =
                 ImageIO.createImageInputStream(new ByteArrayInputStream(imageData))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
@@ -116,8 +113,13 @@ public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
                         || height > MAX_SIDE_PX
                         || (long) width * height > MAX_PIXELS) {
                     throw new IllegalArgumentException(
-                            "Image dimensions " + width + "x" + height + " exceed the limit");
+                            "Image dimensions "
+                                    + width
+                                    + "x"
+                                    + height
+                                    + " exceed the limit of 50 megapixels");
                 }
+                return reader.getFormatName();
             } finally {
                 reader.dispose();
             }

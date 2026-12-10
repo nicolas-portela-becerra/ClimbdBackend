@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -40,6 +41,13 @@ public class WallImageEntity {
 
     @Column(name = "thumbnail", nullable = false)
     private byte[] thumbnail;
+
+    @Column(name = "original_data")
+    private byte[] originalData;
+
+    // Not a real column. Computed in SQL so checking for an original never reads the blob.
+    @Formula("(original_data IS NOT NULL)")
+    private boolean hasOriginal;
 
     @Column(name = "mime_type", nullable = false)
     private String mimeType;
@@ -77,7 +85,8 @@ public class WallImageEntity {
             Instant uploadedDate,
             Instant holdsUpdatedDate,
             Integer holdsLockedBy,
-            Instant holdsLockExpires) {
+            Instant holdsLockExpires,
+            boolean hasOriginal) {
         this.id = id;
         this.gymId = gymId;
         this.wallName = wallName;
@@ -89,6 +98,7 @@ public class WallImageEntity {
         this.holdsUpdatedDate = holdsUpdatedDate;
         this.holdsLockedBy = holdsLockedBy;
         this.holdsLockExpires = holdsLockExpires;
+        this.hasOriginal = hasOriginal;
     }
 
     @Column(name = "is_deleted", nullable = false)

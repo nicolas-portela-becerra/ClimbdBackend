@@ -122,18 +122,25 @@ public interface ApiDtoMapper {
 
     WallImagePageResponse toWallImagePage(Page<WallImageDTO> page);
 
-    @Mapping(
-            target = "thumbnailUrl",
-            expression = "java(\"/api/wall-images/\" + dto.getId() + \"/thumbnail\")")
+    @Mapping(target = "thumbnailUrl", expression = "java(wallImageUrl(dto, \"thumbnail\"))")
     WallImageSummary toWallImageSummary(WallImageDTO dto);
 
+    @Mapping(target = "imageUrl", expression = "java(wallImageUrl(dto, \"data\"))")
+    @Mapping(target = "thumbnailUrl", expression = "java(wallImageUrl(dto, \"thumbnail\"))")
     @Mapping(
-            target = "imageUrl",
-            expression = "java(\"/api/wall-images/\" + dto.getId() + \"/data\")")
-    @Mapping(
-            target = "thumbnailUrl",
-            expression = "java(\"/api/wall-images/\" + dto.getId() + \"/thumbnail\")")
+            target = "originalUrl",
+            expression = "java(dto.isHasOriginal() ? wallImageUrl(dto, \"original\") : null)")
     WallImageDetail toWallImageDetail(WallImageDTO dto);
+
+    /** Versioned with uploadedDate so the image endpoints can cache it as immutable. */
+    default String wallImageUrl(WallImageDTO dto, String kind) {
+        return "/api/wall-images/"
+                + dto.getId()
+                + "/"
+                + kind
+                + "?v="
+                + dto.getUploadedDate().getEpochSecond();
+    }
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "gymId", ignore = true)

@@ -31,6 +31,21 @@ public class WallImageRepositoryImpl implements WallImageRepository {
     }
 
     @Override
+    public byte[] findImageDataById(Integer id) {
+        return jpaRepository.findImageDataById(id).orElse(null);
+    }
+
+    @Override
+    public byte[] findThumbnailById(Integer id) {
+        return jpaRepository.findThumbnailById(id).orElse(null);
+    }
+
+    @Override
+    public byte[] findOriginalById(Integer id) {
+        return jpaRepository.findOriginalById(id).orElse(null);
+    }
+
+    @Override
     public void updateHoldsUpdatedDate(Integer id, Instant date) {
         jpaRepository.updateHoldsUpdatedDate(id, date);
     }
