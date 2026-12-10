@@ -44,8 +44,8 @@ public interface AscentJPARepository extends JpaRepository<AscentEntity, Integer
     List<LogbookEntryView> findLogbook(@Param("userId") Integer userId);
 
     /**
-     * The user's flashes (first ascent of a boulder in one attempt), newest first.
-     * The countQuery is used to properly keep track of the elements and pages at the Pageable
+     * The user's flashes (first ascent of a boulder in one attempt), newest first. The countQuery
+     * is used to properly keep track of the elements and pages at the Pageable
      */
     @Query(
             value =

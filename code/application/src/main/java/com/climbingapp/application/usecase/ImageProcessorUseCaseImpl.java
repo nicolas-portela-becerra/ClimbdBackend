@@ -47,7 +47,11 @@ public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
         return buildProcessedImage(source, display, thumbnail, fullResolution);
     }
 
-    private ProcessedImage buildProcessedImage(ImmutableImage source, ImmutableImage display, ImmutableImage thumbnail, boolean fullResolution) {
+    private ProcessedImage buildProcessedImage(
+            ImmutableImage source,
+            ImmutableImage display,
+            ImmutableImage thumbnail,
+            boolean fullResolution) {
         return new ProcessedImage(
                 fullResolution ? write(source, new JpegWriter(100, true)) : null,
                 write(display, new JpegWriter(80, true)),
@@ -58,15 +62,12 @@ public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
 
     private static ImmutableImage decodeThumbnail(ImmutableImage display) {
         return display.scale(
-                Math.min(1.0, (double) THUMBNAIL_WIDTH_PX / display.width),
-                ScaleMethod.Bicubic);
+                Math.min(1.0, (double) THUMBNAIL_WIDTH_PX / display.width), ScaleMethod.Bicubic);
     }
 
     private static ImmutableImage decodeDisplay(ImmutableImage source) {
         return source.scale(
-                Math.min(
-                        1.0,
-                        (double) DISPLAY_MAX_PX / Math.max(source.width, source.height)),
+                Math.min(1.0, (double) DISPLAY_MAX_PX / Math.max(source.width, source.height)),
                 ScaleMethod.Bicubic);
     }
 
