@@ -21,6 +21,10 @@ public class WallImageDTO {
 
     private byte[] thumbnail;
 
+    private byte[] originalData;
+
+    private boolean hasOriginal;
+
     private String mimeType;
 
     private Integer widthPx;

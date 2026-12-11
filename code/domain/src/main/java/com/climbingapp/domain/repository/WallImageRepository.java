@@ -11,8 +11,13 @@ public interface WallImageRepository {
 
     WallImageDTO findById(Integer id);
 
-    /** Without the image and thumbnail blobs; null when missing. */
     WallImageDTO findSummaryById(Integer id);
+
+    byte[] findImageDataById(Integer id);
+
+    byte[] findThumbnailById(Integer id);
+
+    byte[] findOriginalById(Integer id);
 
     void updateHoldsUpdatedDate(Integer id, Instant date);
 
