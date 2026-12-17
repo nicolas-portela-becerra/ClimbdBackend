@@ -7,29 +7,27 @@ import com.sksamuel.scrimage.nio.ImageWriter;
 import com.sksamuel.scrimage.nio.JpegWriter;
 import com.sksamuel.scrimage.nio.PngWriter;
 
-import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
 import java.util.Set;
+
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
-@Slf4j
 @Service
 public class ImageProcessorUseCaseImpl implements ImageProcessorUseCase {
 
-    private static final int MAX_SIDE_PX = 16000;
+    static final int MAX_SIDE_PX = 16000;
 
-    private static final long MAX_PIXELS = 52_000_000L;
+    static final long MAX_PIXELS = 52_000_000L;
 
-    private static final int DISPLAY_MAX_PX = 1920;
+    static final int DISPLAY_MAX_PX = 1920;
 
-    private static final int THUMBNAIL_WIDTH_PX = 300;
+    static final int THUMBNAIL_WIDTH_PX = 300;
 
     private static final Set<String> allowedTypes = Set.of("jpeg", "jpg", "png");
 

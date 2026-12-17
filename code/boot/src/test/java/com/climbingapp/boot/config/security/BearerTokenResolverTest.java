@@ -21,7 +21,11 @@ class BearerTokenResolverTest {
                 "/api/auth/register",
                 "/api/auth/refresh",
                 "/api/auth/logout",
-                "/api/auth/oauth/google"
+                "/api/auth/oauth/google",
+                "/api/auth/activate",
+                "/api/auth/resend-activation",
+                "/api/users/forgot-password",
+                "/api/users/reset-password"
             })
     void tokenIsIgnoredOnPublicAuthPaths(String path) {
         assertNull(resolver.resolve(request(path)));

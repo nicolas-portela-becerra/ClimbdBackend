@@ -3,6 +3,8 @@ package com.climbingapp.api.controller;
 import com.climbingapp.api.dto.ActivateUsers200Response;
 import com.climbingapp.api.dto.CurrentUserResponse;
 import com.climbingapp.api.dto.DeactivatedUsersResponse;
+import com.climbingapp.api.dto.EmailRequest;
+import com.climbingapp.api.dto.ResetPasswordRequest;
 import com.climbingapp.api.mapper.ApiDtoMapper;
 import com.climbingapp.domain.dto.UserDTO;
 import com.climbingapp.domain.exception.NotFoundException;
@@ -10,6 +12,7 @@ import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.domain.usecase.GymUseCase;
 import com.climbingapp.domain.usecase.UserUseCase;
 import com.climbingapp.jwt.utils.AuthenticatedUser;
+import com.climbingapp.jwt.utils.RefreshTokenService;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -33,6 +36,8 @@ public class UserController implements UsersApi {
 
     @Autowired private ApiDtoMapper mapper;
 
+    @Autowired private RefreshTokenService refreshTokenService;
+
     @Override
     public ResponseEntity<CurrentUserResponse> getCurrentUser() {
         UserDTO user = userRepository.findById(AuthenticatedUser.current().getId());
@@ -43,6 +48,21 @@ public class UserController implements UsersApi {
                 new CurrentUserResponse()
                         .user(mapper.toUserDto(user))
                         .gymRoles(mapper.toApiGymRoles(gymUseCase.getGymRoles(user.getId()))));
+    }
+
+    @Override
+    public ResponseEntity<Void> forgotPassword(EmailRequest emailRequest) {
+        userUseCase.requestPasswordReset(emailRequest.getEmail());
+        return ResponseEntity.accepted().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> resetPassword(ResetPasswordRequest resetPasswordRequest) {
+        String email =
+                userUseCase.resetPassword(
+                        resetPasswordRequest.getToken(), resetPasswordRequest.getPassword());
+        refreshTokenService.revokeAllForUser(email);
+        return ResponseEntity.noContent().build();
     }
 
     @Override

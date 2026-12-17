@@ -127,13 +127,13 @@ class WallImageControllerTest {
     }
 
     @Test
-    void nonJpegUploadIsRejected() {
-        MockMultipartFile png =
-                new MockMultipartFile("image", "wall.png", "image/png", new byte[] {7});
+    void unsupportedUploadTypeIsRejected() {
+        MockMultipartFile webp =
+                new MockMultipartFile("image", "wall.webp", "image/webp", new byte[] {7});
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> controller.updateWallImage(42, 3, "Cave", png, false));
+                () -> controller.updateWallImage(42, 3, "Cave", webp, false));
         verify(wallImageUseCase, never()).updateWallImage(anyInt(), any(), any(), anyBoolean());
     }
 }

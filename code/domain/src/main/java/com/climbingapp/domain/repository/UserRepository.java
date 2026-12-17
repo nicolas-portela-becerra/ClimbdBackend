@@ -3,6 +3,7 @@ package com.climbingapp.domain.repository;
 import com.climbingapp.domain.dto.UserCredentials;
 import com.climbingapp.domain.dto.UserDTO;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -21,6 +22,8 @@ public interface UserRepository {
     List<UserDTO> findAllById(Collection<Integer> userIds);
 
     void activateUsers(List<Integer> userId);
+
+    void updatePassword(int userId, String passwordHash, Instant updatedDate);
 
     List<UserDTO> findDeactivatedUsers();
 }

@@ -48,7 +48,11 @@ public class WebSecurityConfig {
         "/api/auth/register",
         "/api/auth/refresh",
         "/api/auth/logout",
-        "/api/auth/oauth/**"
+        "/api/auth/oauth/**",
+        "/api/auth/activate",
+        "/api/auth/resend-activation",
+        "/api/users/forgot-password",
+        "/api/users/reset-password"
     };
 
     @Autowired private JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;

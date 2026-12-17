@@ -1,12 +1,13 @@
 package com.climbingapp.api.controller;
 
 import com.climbingapp.api.dto.AuthResponse;
+import com.climbingapp.api.dto.EmailRequest;
 import com.climbingapp.api.dto.LoginRequest;
 import com.climbingapp.api.dto.OAuthRequest;
 import com.climbingapp.api.dto.RefreshRequest;
 import com.climbingapp.api.dto.RegisterRequest;
+import com.climbingapp.api.dto.TokenRequest;
 import com.climbingapp.api.mapper.ApiDtoMapper;
-import com.climbingapp.domain.dto.UserCredentials;
 import com.climbingapp.domain.dto.UserDTO;
 import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.domain.usecase.GymUseCase;
@@ -66,7 +67,7 @@ public class AuthController implements AuthApi {
     }
 
     @Override
-    public ResponseEntity<AuthResponse> authRegister(RegisterRequest registerRequest) {
+    public ResponseEntity<Void> authRegister(RegisterRequest registerRequest) {
         UserDTO savedUser =
                 userUseCase.register(
                         registerRequest.getName(),
@@ -75,13 +76,20 @@ public class AuthController implements AuthApi {
                         registerRequest.getGender() != null
                                 ? Gender.valueOf(registerRequest.getGender().name())
                                 : null);
-        UserCredentials credentials = userRepository.findCredentialsByEmail(savedUser.getEmail());
-        UserDetails userDetails = buildUserDetails(credentials);
-        String accessToken = tokenManager.generateAccessToken(userDetails);
-        String refreshToken = refreshTokenService.issue(userDetails, null);
         log.info("User registered: {}", savedUser.getId());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(buildAuthResponse(accessToken, refreshToken, savedUser));
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Override
+    public ResponseEntity<Void> authActivate(TokenRequest tokenRequest) {
+        userUseCase.activateAccount(tokenRequest.getToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> authResendActivation(EmailRequest emailRequest) {
+        userUseCase.resendActivation(emailRequest.getEmail());
+        return ResponseEntity.accepted().build();
     }
 
     @Override
@@ -149,10 +157,6 @@ public class AuthController implements AuthApi {
     @Override
     public ResponseEntity<AuthResponse> authOauthApple(OAuthRequest oauthRequest) {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
-    }
-
-    private UserDetails buildUserDetails(UserCredentials credentials) {
-        return new AuthenticatedUser(credentials);
     }
 
     private String normalize(String email) {
