@@ -32,6 +32,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <openapi-generator.version>7.12.0</openapi-generator.version>
         <bucket4j.version>8.19.0</bucket4j.version>
+        <resend-java.version>4.34.0</resend-java.version>
         <fmt-maven-plugin.version>2.27</fmt-maven-plugin.version>
     </properties>
 
@@ -49,7 +50,12 @@
             </dependency>
             <dependency>
                 <groupId>com.climbingapp</groupId>
-                <artifactId>climbing-app-infrastructure</artifactId>
+                <artifactId>climbing-app-infrastructure-database</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.climbingapp</groupId>
+                <artifactId>climbing-app-infrastructure-email</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -81,6 +87,11 @@
                 <groupId>com.bucket4j</groupId>
                 <artifactId>bucket4j_jdk17-core</artifactId>
                 <version>${bucket4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.resend</groupId>
+                <artifactId>resend-java</artifactId>
+                <version>${resend-java.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

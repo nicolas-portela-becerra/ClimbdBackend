@@ -12,4 +12,13 @@ public interface UserUseCase {
     List<UserDTO> getDeactivatedUsers();
 
     void activateUsers(List<Integer> userId);
+
+    void resendActivation(String email);
+
+    void activateAccount(String token);
+
+    void requestPasswordReset(String email);
+
+    /** Returns the user's email, so the caller can revoke their refresh tokens. */
+    String resetPassword(String token, String rawPassword);
 }

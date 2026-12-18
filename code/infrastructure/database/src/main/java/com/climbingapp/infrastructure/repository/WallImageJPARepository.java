@@ -18,7 +18,8 @@ public interface WallImageJPARepository extends JpaRepository<WallImageEntity, I
     @Query(
             """
             SELECT new com.climbingapp.infrastructure.entity.WallImageEntity(w.id, w.gymId, w.wallName, w.mimeType, w.widthPx,
-                w.heightPx, w.uploadedBy, w.uploadedDate, w.holdsUpdatedDate, w.holdsLockedBy, w.holdsLockExpires)
+                w.heightPx, w.uploadedBy, w.uploadedDate, w.holdsUpdatedDate, w.holdsLockedBy, w.holdsLockExpires,
+                w.hasOriginal)
             FROM WallImageEntity w WHERE w.gymId = :gymId
             """)
     Page<WallImageEntity> findSummariesByGymId(Integer gymId, Pageable pageable);
@@ -26,10 +27,21 @@ public interface WallImageJPARepository extends JpaRepository<WallImageEntity, I
     @Query(
             """
             SELECT new com.climbingapp.infrastructure.entity.WallImageEntity(w.id, w.gymId, w.wallName, w.mimeType, w.widthPx,
-                w.heightPx, w.uploadedBy, w.uploadedDate, w.holdsUpdatedDate, w.holdsLockedBy, w.holdsLockExpires)
+                w.heightPx, w.uploadedBy, w.uploadedDate, w.holdsUpdatedDate, w.holdsLockedBy, w.holdsLockExpires,
+                w.hasOriginal)
             FROM WallImageEntity w WHERE w.id = :id
             """)
     Optional<WallImageEntity> findSummaryById(Integer id);
+
+    // Single-blob reads: each image endpoint loads only the column it serves.
+    @Query("SELECT w.imageData FROM WallImageEntity w WHERE w.id = :id")
+    Optional<byte[]> findImageDataById(@Param("id") Integer id);
+
+    @Query("SELECT w.thumbnail FROM WallImageEntity w WHERE w.id = :id")
+    Optional<byte[]> findThumbnailById(@Param("id") Integer id);
+
+    @Query("SELECT w.originalData FROM WallImageEntity w WHERE w.id = :id")
+    Optional<byte[]> findOriginalById(@Param("id") Integer id);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE WallImageEntity w SET w.holdsUpdatedDate = :date WHERE w.id = :id")

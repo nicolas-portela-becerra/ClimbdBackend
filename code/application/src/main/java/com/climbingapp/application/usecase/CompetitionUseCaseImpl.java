@@ -495,7 +495,7 @@ public class CompetitionUseCaseImpl implements CompetitionUseCase {
         WallImageDTO wallImage =
                 boulder.getWallImageId() == null
                         ? null
-                        : wallImageRepository.findById(boulder.getWallImageId());
+                        : wallImageRepository.findSummaryById(boulder.getWallImageId());
         if (wallImage == null || !competition.getGymId().equals(wallImage.getGymId())) {
             throw new IllegalArgumentException(
                     "wallImageId does not reference a wall image of gym " + competition.getGymId());

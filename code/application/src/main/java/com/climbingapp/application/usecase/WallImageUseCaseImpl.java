@@ -9,6 +9,7 @@ import com.climbingapp.domain.repository.WallHoldRepository;
 import com.climbingapp.domain.repository.WallImageRepository;
 import com.climbingapp.domain.usecase.BoulderUseCase;
 import com.climbingapp.domain.usecase.ImageProcessorUseCase;
+import com.climbingapp.domain.usecase.ImageProcessorUseCase.ProcessedImage;
 import com.climbingapp.domain.usecase.WallImageUseCase;
 
 import lombok.extern.slf4j.Slf4j;
@@ -42,14 +43,9 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
     @Autowired private Clock clock;
 
     @Override
-    public WallImageDTO uploadWallImage(WallImageDTO wallImageDTO) {
+    public WallImageDTO uploadWallImage(WallImageDTO wallImageDTO, boolean fullResolution) {
         try {
-            wallImageDTO.setImageData(
-                    imageProcessorUseCase.compress(wallImageDTO.getImageData(), 1920));
-            wallImageDTO.setThumbnail(
-                    imageProcessorUseCase.createThumbnail(wallImageDTO.getImageData(), 300));
-            wallImageDTO.setMimeType("image/jpeg");
-            wallImageDTO.setUploadedDate(Instant.now(clock));
+            setPhoto(wallImageDTO, wallImageDTO.getImageData(), fullResolution);
             return wallImageRepository.save(wallImageDTO);
         } catch (IllegalArgumentException e) {
             log.error("Invalid wall image data: {}", e.getMessage());
@@ -62,20 +58,34 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
 
     @Override
     @Transactional
-    public WallImageDTO updateWallImage(Integer id, String wallName, byte[] newImageData) {
+    public WallImageDTO updateWallImage(
+            Integer id, String wallName, byte[] newImageData, boolean fullResolution) {
         WallImageDTO wallImage = wallImageRepository.findById(id);
         if (wallImage == null) {
             throw new NotFoundException("Wall image with id " + id + " does not exist.");
         }
         wallImage.setWallName(wallName);
         if (newImageData != null) {
-            wallImage.setImageData(imageProcessorUseCase.compress(newImageData, 1920));
-            wallImage.setThumbnail(
-                    imageProcessorUseCase.createThumbnail(wallImage.getImageData(), 300));
-            wallImage.setMimeType("image/jpeg");
-            wallImage.setUploadedDate(Instant.now(clock));
+            setPhoto(wallImage, newImageData, fullResolution);
         }
+        // save() writes every column, no uploaded image wipes the current one.
         return wallImageRepository.save(wallImage);
+    }
+
+    /**
+     * Always overwrites originalData, null included, so a new photo never leaves the previous
+     * photo's original behind.
+     */
+    private void setPhoto(WallImageDTO wallImage, byte[] upload, boolean fullResolution) {
+        ProcessedImage processed = imageProcessorUseCase.processWallImage(upload, fullResolution);
+        wallImage.setOriginalData(processed.original());
+        wallImage.setHasOriginal(processed.original() != null);
+        wallImage.setImageData(processed.display());
+        wallImage.setThumbnail(processed.thumbnail());
+        wallImage.setWidthPx(processed.width());
+        wallImage.setHeightPx(processed.height());
+        wallImage.setMimeType("image/jpeg");
+        wallImage.setUploadedDate(Instant.now(clock));
     }
 
     @Override
@@ -93,7 +103,7 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
     @Override
     public WallImageDTO getWallImageById(Integer id) {
         try {
-            return wallImageRepository.findById(id);
+            return wallImageRepository.findSummaryById(id);
         } catch (Exception e) {
             log.error("Error retrieving wall image: {}", e.getMessage());
             throw new RuntimeException("Failed to retrieve wall image", e);
@@ -103,7 +113,7 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
     @Override
     public byte[] getWallImageData(Integer id) {
         try {
-            return wallImageRepository.findById(id).getImageData();
+            return wallImageRepository.findImageDataById(id);
         } catch (Exception e) {
             log.error("Error retrieving wall image data: {}", e.getMessage());
             throw new RuntimeException("Failed to retrieve wall data", e);
@@ -113,10 +123,20 @@ public class WallImageUseCaseImpl implements WallImageUseCase {
     @Override
     public byte[] getWallImageThumbnail(Integer id) {
         try {
-            return wallImageRepository.findById(id).getThumbnail();
+            return wallImageRepository.findThumbnailById(id);
         } catch (Exception e) {
             log.error("Error retrieving wall image thumbnail: {}", e.getMessage());
             throw new RuntimeException("Failed to retrieve wall image thumbnail", e);
+        }
+    }
+
+    @Override
+    public byte[] getWallImageOriginal(Integer id) {
+        try {
+            return wallImageRepository.findOriginalById(id);
+        } catch (Exception e) {
+            log.error("Error retrieving wall image original: {}", e.getMessage());
+            throw new RuntimeException("Failed to retrieve wall image original", e);
         }
     }
 

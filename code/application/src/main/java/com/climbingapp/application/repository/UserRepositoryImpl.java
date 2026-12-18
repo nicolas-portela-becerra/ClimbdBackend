@@ -10,6 +10,7 @@ import com.climbingapp.infrastructure.repository.UserJPARepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -63,6 +64,11 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public void activateUsers(List<Integer> userIds) {
         jpaRepository.activateUsers(userIds);
+    }
+
+    @Override
+    public void updatePassword(int userId, String passwordHash, Instant updatedDate) {
+        jpaRepository.updatePassword(userId, passwordHash, updatedDate);
     }
 
     @Override
