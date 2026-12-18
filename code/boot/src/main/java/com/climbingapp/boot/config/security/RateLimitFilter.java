@@ -27,7 +27,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> RATE_LIMITED_PATHS =
-            Set.of("/api/auth/login", "/api/auth/register", "/api/auth/refresh");
+            Set.of(
+                    "/api/auth/login",
+                    "/api/auth/register",
+                    "/api/auth/refresh",
+                    "/api/auth/activate",
+                    "/api/auth/resend-activation",
+                    "/api/users/forgot-password",
+                    "/api/users/reset-password");
 
     private static final int CAPACITY = 10;
 

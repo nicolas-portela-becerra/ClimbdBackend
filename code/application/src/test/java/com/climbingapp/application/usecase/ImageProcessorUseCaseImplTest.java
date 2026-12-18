@@ -41,11 +41,21 @@ class ImageProcessorUseCaseImplTest {
     }
 
     @Test
-    void rejectsPngWallPhotoWhateverTheClaimedType() throws Exception {
+    void acceptsPngWallPhotoAndStoresItAsJpeg() throws Exception {
         byte[] png = image(20, 10, BufferedImage.TYPE_INT_RGB, "png");
 
-        assertThrows(IllegalArgumentException.class, () -> processor.processWallImage(png, false));
+        ProcessedImage result = processor.processWallImage(png, false);
+
+        assertEquals(20, result.width());
+        assertEquals("JPEG", formatOf(result.display()));
         assertDoesNotThrow(() -> processor.resize(png, 10, 10)); // gym logos keep PNG
+    }
+
+    @Test
+    void rejectsSupportedButDisallowedFormat() throws Exception {
+        byte[] gif = image(20, 10, BufferedImage.TYPE_INT_RGB, "gif");
+
+        assertThrows(IllegalArgumentException.class, () -> processor.processWallImage(gif, false));
     }
 
     @Test
@@ -61,8 +71,9 @@ class ImageProcessorUseCaseImplTest {
     }
 
     @Test
-    void rejectsJpegOver50Megapixels() throws Exception {
-        byte[] jpeg = image(10_001, 5_000, BufferedImage.TYPE_BYTE_GRAY, "jpg"); // 50.005 MP
+    void rejectsJpegOverThePixelLimit() throws Exception {
+        int height = (int) (ImageProcessorUseCaseImpl.MAX_PIXELS / 10_000) + 1;
+        byte[] jpeg = image(10_000, height, BufferedImage.TYPE_BYTE_GRAY, "jpg");
 
         assertThrows(IllegalArgumentException.class, () -> processor.processWallImage(jpeg, false));
     }
@@ -109,6 +120,12 @@ class ImageProcessorUseCaseImplTest {
         assertEquals(40, result.height());
         assertFalse(containsExif(result.original()));
         assertFalse(containsExif(result.display()));
+    }
+
+    private static String formatOf(byte[] data) throws Exception {
+        try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            return ImageIO.getImageReaders(in).next().getFormatName().toUpperCase();
+        }
     }
 
     private static byte[] image(int width, int height, int type, String format) throws Exception {

@@ -3,12 +3,17 @@ package com.climbingapp.application.usecase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import com.climbingapp.application.service.EmailService;
 import com.climbingapp.domain.dto.UserDTO;
+import com.climbingapp.domain.repository.OneTimeTokenRepository;
+import com.climbingapp.domain.repository.OneTimeTokenRepository.Purpose;
 import com.climbingapp.domain.repository.UserRepository;
 import com.climbingapp.infrastructure.entity.enums.Gender;
 
@@ -26,6 +31,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
 class UserUseCaseImplTest {
@@ -33,6 +39,10 @@ class UserUseCaseImplTest {
     @Mock private UserRepository userRepository;
 
     @Mock private PasswordEncoder passwordEncoder;
+
+    @Mock private EmailService emailService;
+
+    @Mock private OneTimeTokenRepository oneTimeTokens;
 
     @InjectMocks private UserUseCaseImpl userUseCase;
 
@@ -69,6 +79,7 @@ class UserUseCaseImplTest {
         assertEquals("hash", hashCaptor.getValue()); // hash now travels separately
         assertEquals(NOW, toSave.getCreatedDate());
         assertEquals(1, saved.getId());
+        verify(emailService).accountActivation(saved);
     }
 
     @Test
@@ -101,5 +112,94 @@ class UserUseCaseImplTest {
                 IllegalArgumentException.class,
                 () -> userUseCase.register("Test", "user@test.com", "password123", null));
         verify(userRepository, never()).saveWithPassword(any(), any());
+    }
+
+    @Test
+    void requestPasswordResetEmailsOnlyExistingLocalUsers() {
+        UserDTO local = new UserDTO();
+        local.setEmail("user@test.com");
+        local.setProvider("LOCAL");
+        UserDTO google = new UserDTO();
+        google.setProvider("GOOGLE");
+        when(userRepository.findByEmail("user@test.com")).thenReturn(local);
+        when(userRepository.findByEmail("google@test.com")).thenReturn(google);
+        when(userRepository.findByEmail("unknown@test.com")).thenReturn(null);
+
+        userUseCase.requestPasswordReset(" User@Test.COM ");
+        userUseCase.requestPasswordReset("google@test.com");
+        userUseCase.requestPasswordReset("unknown@test.com");
+
+        verify(emailService).resetPassword(local);
+        verifyNoMoreInteractions(emailService);
+    }
+
+    @Test
+    void resendActivationEmailsOnlyInactiveUsers() {
+        UserDTO inactive = new UserDTO();
+        UserDTO active = new UserDTO();
+        active.setActive(true);
+        when(userRepository.findByEmail("inactive@test.com")).thenReturn(inactive);
+        when(userRepository.findByEmail("active@test.com")).thenReturn(active);
+        when(userRepository.findByEmail("unknown@test.com")).thenReturn(null);
+
+        userUseCase.resendActivation("inactive@test.com");
+        userUseCase.resendActivation("active@test.com");
+        userUseCase.resendActivation("unknown@test.com");
+
+        verify(emailService).accountActivation(inactive);
+        verifyNoMoreInteractions(emailService);
+    }
+
+    @Test
+    void activateAccountNeedsAValidToken() {
+        when(oneTimeTokens.consume("good", Purpose.ACTIVATE_ACCOUNT)).thenReturn(1);
+        when(oneTimeTokens.consume("bad", Purpose.ACTIVATE_ACCOUNT)).thenReturn(null);
+
+        userUseCase.activateAccount("good");
+        assertThrows(
+                IllegalArgumentException.class, () -> userUseCase.activateAccount("bad"));
+
+        verify(userRepository).activateUsers(List.of(1));
+        verifyNoMoreInteractions(userRepository);
+    }
+
+    @Test
+    void resetPasswordSavesTheHashAndReturnsTheEmail() {
+        UserDTO user = new UserDTO();
+        user.setEmail("user@test.com");
+        when(passwordEncoder.encode("password123")).thenReturn("hash");
+        when(oneTimeTokens.consume("good", Purpose.RESET_PASSWORD)).thenReturn(1);
+        when(userRepository.findById(1)).thenReturn(user);
+
+        assertEquals("user@test.com", userUseCase.resetPassword("good", "password123"));
+
+        verify(userRepository).updatePassword(1, "hash", NOW);
+    }
+
+    @Test
+    void resetPasswordRejectsBadTokensAndDeletedUsers() {
+        when(oneTimeTokens.consume("bad", Purpose.RESET_PASSWORD)).thenReturn(null);
+        when(oneTimeTokens.consume("deleted-user", Purpose.RESET_PASSWORD)).thenReturn(2);
+        when(userRepository.findById(2)).thenReturn(null);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> userUseCase.resetPassword("bad", "password123"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> userUseCase.resetPassword("deleted-user", "password123"));
+
+        verify(userRepository, never()).updatePassword(anyInt(), any(), any());
+    }
+
+    @Test
+    void resetPasswordKeepsTheLinkWhenThePasswordIsRejected() {
+        when(passwordEncoder.encode(anyString())).thenThrow(new IllegalArgumentException());
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> userUseCase.resetPassword("good", "password123"));
+
+        verify(oneTimeTokens, never()).consume(any(), any());
     }
 }

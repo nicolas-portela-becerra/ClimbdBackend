@@ -77,6 +77,7 @@ The project is being developed as a personal project and portfolio piece, with a
 | Flyway                      | Database migrations                       |
 | JJWT                        | JWT handling                              |
 | Bucket4j                    | Rate limiting                             |
+| Resend                      | Transactional email                       |
 | MapStruct                   | DTO/entity mapping                        |
 | Lombok                      | Boilerplate reduction                     |
 | OpenAPI                     | API contract and documentation            |
@@ -99,6 +100,8 @@ code/
 ├── auth/
 ├── domain/
 ├── infrastructure/
+│   ├── database/
+│   └── email/
 └── boot/
 ```
 
@@ -123,6 +126,8 @@ The current API is organized around the following resources:
 
 ```text
 POST /api/auth/register
+POST /api/auth/activate
+POST /api/auth/resend-activation
 POST /api/auth/login
 POST /api/auth/logout
 POST /api/auth/logout-all
@@ -152,6 +157,8 @@ DELETE /api/gyms/{gymId}/staff/{userId}
 GET  /api/users/me
 GET  /api/users/deactivated
 POST /api/users/activate-users
+POST /api/users/forgot-password
+POST /api/users/reset-password
 ```
 
 ### Wall Images
@@ -214,7 +221,7 @@ Gym roles are **not** stored in the JWT. They are checked against the database o
 
 ### Using roles in the frontend
 
-`POST /api/auth/login`, `/register` and `/refresh` return `gymRoles` next to `user`, and `GET /api/users/me` returns the same data on demand:
+`POST /api/auth/login` and `/refresh` return `gymRoles` next to `user`, and `GET /api/users/me` returns the same data on demand:
 
 ```json
 {

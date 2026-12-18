@@ -5,10 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.climbingapp.api.dto.AuthResponse;
@@ -112,17 +112,11 @@ class AuthControllerTest {
     }
 
     @Test
-    void registerDelegatesToUserUseCaseAndReturnsCreatedWithTokens() {
+    void registerReturnsCreatedWithoutIssuingTokens() {
         when(userUseCase.register("Test", "user@test.com", "password123", Gender.WOMAN))
                 .thenReturn(userDto);
-        when(userRepository.findCredentialsByEmail("user@test.com"))
-                .thenReturn(new UserCredentials(1, "user@test.com", "hash", "USER", true));
-        when(tokenManager.generateAccessToken(any(UserDetails.class))).thenReturn("access-token");
-        when(refreshTokenService.issue(any(UserDetails.class), isNull()))
-                .thenReturn("refresh-token");
-        when(mapper.toUserDto(userDto)).thenReturn(new UserDto().email("user@test.com"));
 
-        ResponseEntity<AuthResponse> response =
+        ResponseEntity<Void> response =
                 controller.authRegister(
                         new RegisterRequest()
                                 .email("user@test.com")
@@ -131,11 +125,7 @@ class AuthControllerTest {
                                 .gender(com.climbingapp.api.dto.Gender.WOMAN));
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals("access-token", response.getBody().getAccessToken());
-        assertEquals("refresh-token", response.getBody().getRefreshToken());
-        assertNotNull(response.getBody().getUser());
-        assertEquals("user@test.com", response.getBody().getUser().getEmail());
+        verifyNoInteractions(tokenManager, refreshTokenService);
     }
 
     @Test
