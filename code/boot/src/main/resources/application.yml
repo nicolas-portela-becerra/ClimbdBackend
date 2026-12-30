@@ -47,3 +47,6 @@ server:
   forward-headers-strategy: native
 resend:
     apikey: ${RESEND_API_KEY}
+sentry:
+  dsn: ${SENTRY_URL}
+  traces-sample-rate: 0.01
