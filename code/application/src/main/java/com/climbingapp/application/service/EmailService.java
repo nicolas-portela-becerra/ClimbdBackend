@@ -45,8 +45,7 @@ public class EmailService {
             return;
         }
         try {
-            emailApi.sendPasswordReset(
-                    user.getEmail(), baseUrl + "/reset-password#token=" + token);
+            emailApi.sendPasswordReset(user.getEmail(), baseUrl + "/reset-password#token=" + token);
             log.info("Reset password email sent for user {}", user.getId());
         } catch (EmailException e) {
             log.error("Error sending password reset email for user {}", user.getId());
