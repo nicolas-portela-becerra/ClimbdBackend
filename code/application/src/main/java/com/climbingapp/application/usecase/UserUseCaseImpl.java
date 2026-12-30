@@ -87,7 +87,8 @@ public class UserUseCaseImpl implements UserUseCase {
 
     @Override
     public String resetPassword(String token, String rawPassword) {
-        // Before consuming: the encoder rejects passwords over 72 bytes, which must not use the link
+        // Before consuming: the encoder rejects passwords over 72 bytes, which must not use the
+        // link
         String passwordHash = passwordEncoder.encode(rawPassword);
         Integer userId = oneTimeTokens.consume(token, Purpose.RESET_PASSWORD);
         UserDTO user = userId == null ? null : userRepository.findById(userId);

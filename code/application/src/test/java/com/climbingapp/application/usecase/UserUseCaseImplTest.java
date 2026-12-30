@@ -156,8 +156,7 @@ class UserUseCaseImplTest {
         when(oneTimeTokens.consume("bad", Purpose.ACTIVATE_ACCOUNT)).thenReturn(null);
 
         userUseCase.activateAccount("good");
-        assertThrows(
-                IllegalArgumentException.class, () -> userUseCase.activateAccount("bad"));
+        assertThrows(IllegalArgumentException.class, () -> userUseCase.activateAccount("bad"));
 
         verify(userRepository).activateUsers(List.of(1));
         verifyNoMoreInteractions(userRepository);
