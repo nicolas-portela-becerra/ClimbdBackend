@@ -2,6 +2,8 @@ package com.climbingapp.application.usecase;
 
 import com.climbingapp.application.service.EmailService;
 import com.climbingapp.domain.dto.UserDTO;
+import com.climbingapp.domain.exception.NotFoundException;
+import com.climbingapp.domain.repository.GymRepository;
 import com.climbingapp.domain.repository.OneTimeTokenRepository;
 import com.climbingapp.domain.repository.OneTimeTokenRepository.Purpose;
 import com.climbingapp.domain.repository.UserRepository;
@@ -23,6 +25,8 @@ public class UserUseCaseImpl implements UserUseCase {
     private static final String INVALID_LINK = "This link is invalid or has expired";
 
     @Autowired private UserRepository userRepository;
+
+    @Autowired private GymRepository gymRepository;
 
     @Autowired private PasswordEncoder passwordEncoder;
 
@@ -98,6 +102,14 @@ public class UserUseCaseImpl implements UserUseCase {
 
         userRepository.updatePassword(userId, passwordHash, Instant.now(clock));
         return user.getEmail();
+    }
+
+    @Override
+    public void setDefaultGym(int userId, Integer gymId) {
+        if (gymId != null && gymRepository.findById(gymId) == null) {
+            throw new NotFoundException("Gym with id " + gymId + " does not exist.");
+        }
+        userRepository.updateDefaultGym(userId, gymId);
     }
 
     private static String normalize(String email) {

@@ -32,5 +32,15 @@ public interface UserJPARepository extends JpaRepository<UserEntity, Integer> {
             """)
     void updatePassword(int userId, String passwordHash, Instant updatedDate);
 
+    @Modifying
+    @Transactional
+    @Query("UPDATE UserEntity u SET u.defaultGymId = :gymId WHERE u.id = :userId")
+    void updateDefaultGym(int userId, Integer gymId);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE UserEntity u SET u.defaultGymId = NULL WHERE u.defaultGymId = :gymId")
+    void clearDefaultGym(int gymId);
+
     List<UserEntity> findByActiveFalse();
 }
