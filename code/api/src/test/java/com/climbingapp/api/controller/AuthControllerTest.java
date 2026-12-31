@@ -85,6 +85,7 @@ class AuthControllerTest {
                         true,
                         Instant.now(),
                         null,
+                        null,
                         null);
     }
 

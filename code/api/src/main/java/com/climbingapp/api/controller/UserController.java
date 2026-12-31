@@ -3,6 +3,7 @@ package com.climbingapp.api.controller;
 import com.climbingapp.api.dto.ActivateUsers200Response;
 import com.climbingapp.api.dto.CurrentUserResponse;
 import com.climbingapp.api.dto.DeactivatedUsersResponse;
+import com.climbingapp.api.dto.DefaultGymRequest;
 import com.climbingapp.api.dto.EmailRequest;
 import com.climbingapp.api.dto.ResetPasswordRequest;
 import com.climbingapp.api.mapper.ApiDtoMapper;
@@ -48,6 +49,13 @@ public class UserController implements UsersApi {
                 new CurrentUserResponse()
                         .user(mapper.toUserDto(user))
                         .gymRoles(mapper.toApiGymRoles(gymUseCase.getGymRoles(user.getId()))));
+    }
+
+    @Override
+    public ResponseEntity<Void> setDefaultGym(DefaultGymRequest defaultGymRequest) {
+        userUseCase.setDefaultGym(
+                AuthenticatedUser.current().getId(), defaultGymRequest.getGymId());
+        return ResponseEntity.noContent().build();
     }
 
     @Override

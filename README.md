@@ -155,6 +155,7 @@ DELETE /api/gyms/{gymId}/staff/{userId}
 
 ```text
 GET  /api/users/me
+PUT  /api/users/me/default-gym
 GET  /api/users/deactivated
 POST /api/users/activate-users
 POST /api/users/forgot-password

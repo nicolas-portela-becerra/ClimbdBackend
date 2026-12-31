@@ -230,6 +230,27 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearerAuth: []
+  /api/users/me/default-gym:
+    put:
+      operationId: setDefaultGym
+      tags: [Users]
+      summary: Set or remove the logged-in user's default gym
+      description: The app opens on the walls of this gym. It is returned in user.defaultGymId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefaultGymRequest'
+      responses:
+        '204':
+          description: Default gym saved
+        '401':
+          description: Missing or invalid access token
+        '404':
+          description: Gym not found
+      security:
+        - bearerAuth: []
   /api/users/deactivated:
     get:
       operationId: getDeactivated
@@ -1900,6 +1921,17 @@ components:
           description: Empty for accounts created before gender was required
           allOf:
             - $ref: '#/components/schemas/Gender'
+        defaultGymId:
+          type: integer
+          nullable: true
+          description: Gym whose walls the app opens on. Null when the user has not chosen one
+    DefaultGymRequest:
+      type: object
+      properties:
+        gymId:
+          type: integer
+          nullable: true
+          description: Null removes the default gym
     DeactivatedUsersResponse:
       type: object
       properties:

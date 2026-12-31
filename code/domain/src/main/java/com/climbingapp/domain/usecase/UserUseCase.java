@@ -21,4 +21,6 @@ public interface UserUseCase {
 
     /** Returns the user's email, so the caller can revoke their refresh tokens. */
     String resetPassword(String token, String rawPassword);
+
+    void setDefaultGym(int userId, Integer gymId);
 }
