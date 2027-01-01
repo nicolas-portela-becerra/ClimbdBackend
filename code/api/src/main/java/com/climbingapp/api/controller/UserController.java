@@ -52,6 +52,16 @@ public class UserController implements UsersApi {
     }
 
     @Override
+    public ResponseEntity<Void> deleteCurrentUser() {
+        AuthenticatedUser user = AuthenticatedUser.current();
+        // First: if Redis is down nothing is deleted, and the user can try again
+        refreshTokenService.revokeAllForUser(user.getUsername());
+        userUseCase.deleteAccount(user.getId());
+        log.info("Account deleted: {}", user.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<Void> setDefaultGym(DefaultGymRequest defaultGymRequest) {
         userUseCase.setDefaultGym(
                 AuthenticatedUser.current().getId(), defaultGymRequest.getGymId());

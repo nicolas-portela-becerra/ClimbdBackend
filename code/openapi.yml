@@ -230,6 +230,25 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       security:
         - bearerAuth: []
+    delete:
+      operationId: deleteCurrentUser
+      tags: [Users]
+      summary: Delete the logged-in user's account
+      description: >-
+        Permanent. Deletes the user, their logbook, competition registrations and results, and gym
+        roles, and logs them out of every device. The boulders they created stay, under the
+        "Deleted user" placeholder, and the stored rankings of finished competitions are kept.
+      responses:
+        '204':
+          description: Account deleted
+        '401':
+          description: Missing or invalid access token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+        - bearerAuth: []
   /api/users/me/default-gym:
     put:
       operationId: setDefaultGym

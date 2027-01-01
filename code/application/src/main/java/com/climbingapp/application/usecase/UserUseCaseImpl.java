@@ -112,6 +112,11 @@ public class UserUseCaseImpl implements UserUseCase {
         userRepository.updateDefaultGym(userId, gymId);
     }
 
+    @Override
+    public void deleteAccount(int userId) {
+        userRepository.deleteById(userId);
+    }
+
     private static String normalize(String email) {
         return email.trim().toLowerCase();
     }
