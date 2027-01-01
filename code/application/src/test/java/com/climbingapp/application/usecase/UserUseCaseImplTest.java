@@ -11,7 +11,10 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.climbingapp.application.service.EmailService;
+import com.climbingapp.domain.dto.GymDTO;
 import com.climbingapp.domain.dto.UserDTO;
+import com.climbingapp.domain.exception.NotFoundException;
+import com.climbingapp.domain.repository.GymRepository;
 import com.climbingapp.domain.repository.OneTimeTokenRepository;
 import com.climbingapp.domain.repository.OneTimeTokenRepository.Purpose;
 import com.climbingapp.domain.repository.UserRepository;
@@ -37,6 +40,8 @@ import java.util.List;
 class UserUseCaseImplTest {
 
     @Mock private UserRepository userRepository;
+
+    @Mock private GymRepository gymRepository;
 
     @Mock private PasswordEncoder passwordEncoder;
 
@@ -94,6 +99,7 @@ class UserUseCaseImplTest {
                         null,
                         true,
                         NOW,
+                        null,
                         null,
                         null); // no hash
         when(userRepository.findByEmail("user@test.com")).thenReturn(existing);
@@ -200,5 +206,25 @@ class UserUseCaseImplTest {
                 () -> userUseCase.resetPassword("good", "password123"));
 
         verify(oneTimeTokens, never()).consume(any(), any());
+    }
+
+    @Test
+    void setDefaultGymSavesAnExistingGymOrRemovesIt() {
+        when(gymRepository.findById(7)).thenReturn(new GymDTO());
+
+        userUseCase.setDefaultGym(1, 7);
+        userUseCase.setDefaultGym(1, null);
+
+        verify(userRepository).updateDefaultGym(1, 7);
+        verify(userRepository).updateDefaultGym(1, null);
+    }
+
+    @Test
+    void setDefaultGymRejectsAMissingGym() {
+        when(gymRepository.findById(7)).thenReturn(null);
+
+        assertThrows(NotFoundException.class, () -> userUseCase.setDefaultGym(1, 7));
+
+        verify(userRepository, never()).updateDefaultGym(anyInt(), any());
     }
 }

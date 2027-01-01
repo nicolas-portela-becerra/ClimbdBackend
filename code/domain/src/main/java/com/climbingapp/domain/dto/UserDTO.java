@@ -32,4 +32,6 @@ public class UserDTO {
     private Instant updatedDate;
 
     private Gender gender;
+
+    private Integer defaultGymId;
 }

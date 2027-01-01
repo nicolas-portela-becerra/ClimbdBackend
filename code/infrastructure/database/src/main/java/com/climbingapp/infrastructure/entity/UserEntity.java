@@ -57,6 +57,9 @@ public class UserEntity {
     @Column(name = "gender", columnDefinition = "gender")
     private Gender gender;
 
+    @Column(name = "default_gym_id")
+    private Integer defaultGymId;
+
     @Column(name = "created_date", nullable = false)
     private Instant createdDate;
 

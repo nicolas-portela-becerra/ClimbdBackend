@@ -25,5 +25,15 @@ public interface UserRepository {
 
     void updatePassword(int userId, String passwordHash, Instant updatedDate);
 
+    void updateDefaultGym(int userId, Integer gymId);
+
+    void clearDefaultGym(int gymId);
+
     List<UserDTO> findDeactivatedUsers();
+
+    /**
+     * The foreign keys delete the user's personal data and make the "Deleted user" (id 0) the
+     * author of everything else they created.
+     */
+    void deleteById(int userId);
 }

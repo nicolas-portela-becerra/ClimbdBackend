@@ -72,7 +72,22 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public void updateDefaultGym(int userId, Integer gymId) {
+        jpaRepository.updateDefaultGym(userId, gymId);
+    }
+
+    @Override
+    public void clearDefaultGym(int gymId) {
+        jpaRepository.clearDefaultGym(gymId);
+    }
+
+    @Override
     public List<UserDTO> findDeactivatedUsers() {
         return mapper.toDtoList(jpaRepository.findByActiveFalse());
+    }
+
+    @Override
+    public void deleteById(int userId) {
+        jpaRepository.deleteById(userId);
     }
 }

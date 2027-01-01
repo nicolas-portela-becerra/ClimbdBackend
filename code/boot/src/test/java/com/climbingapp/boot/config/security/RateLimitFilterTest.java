@@ -81,6 +81,40 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void refreshHasItsOwnLargerLimit() throws Exception {
+        FilterChain chain = mock(FilterChain.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        when(response.getWriter()).thenReturn(new PrintWriter(new StringWriter()));
+
+        // An exhausted login limit doesn't block refreshes from the same IP
+        for (int i = 0; i < 11; i++) {
+            filter.doFilterInternal(requestFor("10.0.0.1"), response, chain);
+        }
+        verify(response, times(1)).setStatus(429);
+
+        HttpServletRequest refresh = requestFor("10.0.0.1", "/api/auth/refresh");
+        for (int i = 0; i < RateLimitFilter.REFRESH_CAPACITY; i++) {
+            filter.doFilterInternal(refresh, response, chain);
+        }
+        verify(chain, times(RateLimitFilter.REFRESH_CAPACITY)).doFilter(refresh, response);
+    }
+
+    @Test
+    void refreshIsStillLimited() throws Exception {
+        FilterChain chain = mock(FilterChain.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        when(response.getWriter()).thenReturn(new PrintWriter(new StringWriter()));
+
+        // Well past the limit, so tokens refilled while the test runs don't matter
+        HttpServletRequest refresh = requestFor("10.0.0.1", "/api/auth/refresh");
+        for (int i = 0; i < RateLimitFilter.REFRESH_CAPACITY * 2; i++) {
+            filter.doFilterInternal(refresh, response, chain);
+        }
+
+        verify(response, org.mockito.Mockito.atLeastOnce()).setStatus(429);
+    }
+
+    @Test
     void idleBucketsArePrunedOnceTrackingLimitIsExceeded() throws Exception {
         FilterChain chain = mock(FilterChain.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
@@ -89,6 +123,10 @@ class RateLimitFilterTest {
         // Exhaust one client so its bucket is not idle and must survive pruning.
         for (int i = 0; i < 11; i++) {
             filter.doFilterInternal(requestFor("10.0.0.1"), response, chain);
+        }
+        // Partly used, but with more tokens left than the login capacity: not idle either.
+        for (int i = 0; i < 20; i++) {
+            filter.doFilterInternal(requestFor("10.0.0.1", "/api/auth/refresh"), response, chain);
         }
         java.util.Map<?, ?> buckets =
                 (java.util.Map<?, ?>)
@@ -112,8 +150,11 @@ class RateLimitFilterTest {
 
         filter.doFilterInternal(requestFor("10.0.0.2"), response, chain);
 
-        assertTrue(buckets.size() <= 2, "idle buckets should be pruned, size=" + buckets.size());
+        assertTrue(buckets.size() <= 3, "idle buckets should be pruned, size=" + buckets.size());
         assertTrue(buckets.containsKey("10.0.0.1"), "active bucket must keep its state");
+        assertTrue(
+                buckets.containsKey("refresh:10.0.0.1"),
+                "active refresh bucket must keep its state");
     }
 
     @Test
@@ -126,9 +167,13 @@ class RateLimitFilterTest {
     }
 
     private HttpServletRequest requestFor(String ip) {
+        return requestFor(ip, "/api/auth/login");
+    }
+
+    private HttpServletRequest requestFor(String ip, String uri) {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getMethod()).thenReturn("POST");
-        when(request.getRequestURI()).thenReturn("/api/auth/login");
+        when(request.getRequestURI()).thenReturn(uri);
         when(request.getRemoteAddr()).thenReturn(ip);
         return request;
     }

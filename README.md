@@ -13,6 +13,7 @@ The project is being developed as a personal project and portfolio piece, with a
 * Access and refresh tokens
 * Refresh token revocation
 * Logout from a single session or all sessions
+* Account deletion (created boulders and stored competition rankings are kept)
 * Google OAuth authentication **(TODO)**
 * Apple OAuth authentication **(TODO)**
 * Role-based access control: global roles (`ADMIN`, `USER`) plus per-gym roles (`OWNER`, `SETTER`)
@@ -155,6 +156,7 @@ DELETE /api/gyms/{gymId}/staff/{userId}
 
 ```text
 GET  /api/users/me
+PUT  /api/users/me/default-gym
 GET  /api/users/deactivated
 POST /api/users/activate-users
 POST /api/users/forgot-password

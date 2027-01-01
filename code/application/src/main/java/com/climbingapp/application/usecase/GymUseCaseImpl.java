@@ -150,6 +150,7 @@ public class GymUseCaseImpl implements GymUseCase {
             wallHoldRepository.deleteByGymId(id);
             wallImageRepository.deleteByGymId(id);
             gymStaffRepository.deleteByGymId(id);
+            userRepository.clearDefaultGym(id);
             gymRepository.deleteById(id);
         } catch (Exception e) {
             log.error("Error deleting gym by id: {}", e.getMessage());
