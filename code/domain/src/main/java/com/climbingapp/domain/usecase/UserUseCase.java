@@ -23,4 +23,7 @@ public interface UserUseCase {
     String resetPassword(String token, String rawPassword);
 
     void setDefaultGym(int userId, Integer gymId);
+
+    /** Deletes the user and their personal data. Boulders and stored rankings stay. */
+    void deleteAccount(int userId);
 }

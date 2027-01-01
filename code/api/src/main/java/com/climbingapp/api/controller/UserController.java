@@ -52,6 +52,15 @@ public class UserController implements UsersApi {
     }
 
     @Override
+    public ResponseEntity<Void> deleteCurrentUser() {
+        AuthenticatedUser user = AuthenticatedUser.current();
+        refreshTokenService.revokeAllForUser(user.getUsername());
+        userUseCase.deleteAccount(user.getId());
+        log.info("Account deleted: {}", user.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<Void> setDefaultGym(DefaultGymRequest defaultGymRequest) {
         userUseCase.setDefaultGym(
                 AuthenticatedUser.current().getId(), defaultGymRequest.getGymId());

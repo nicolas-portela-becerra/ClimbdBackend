@@ -85,4 +85,9 @@ public class UserRepositoryImpl implements UserRepository {
     public List<UserDTO> findDeactivatedUsers() {
         return mapper.toDtoList(jpaRepository.findByActiveFalse());
     }
+
+    @Override
+    public void deleteById(int userId) {
+        jpaRepository.deleteById(userId);
+    }
 }
